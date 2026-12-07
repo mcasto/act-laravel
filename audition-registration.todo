@@ -32,7 +32,7 @@ Phase 2 – Shared audition logic:
 
 Phase 3 – Public API:
   ✔ 3.1 /current-audition + /audition-preview/{uid}: add registration_open + files [{name, size, url}]; never registrant data @started(26-12-07 02:05) @done(26-12-07 01:38)
-  ✔ 3.2 POST /auditions/{audition}/register (throttled, honeypot): validate, upsert by email, send AuditionRegistrationConfirmationMailer (to registrant, Reply-To director, with file links) + AuditionRegistrationNoticeMailer (to director recipients) @started(26-12-07 02:05) @done(26-12-07 01:38)
+  ✔ 3.2 POST /auditions/{audition}/register (throttled, honeypot): validate (phone = any text, no format check — user, 2026-12-07), upsert by email, send AuditionRegistrationConfirmationMailer (to registrant, Reply-To director, with file links) + AuditionRegistrationNoticeMailer (to director recipients) @started(26-12-07 02:05) @done(26-12-07 01:38)
     - restoring a removed registration counts as new; the confirmation goes through PatronMail (no admin CC, but CC_EMAIL applies like every patron email)
     - only while the audition is within its display dates (preview link → form shown but disabled)
   ✘ 3.3 GET /audition-registrations/{token} — dropped: files are public, and the contact form pre-fills from what the browser saved at registration @cancelled(26-12-07)
@@ -44,12 +44,17 @@ Phase 3 – Public API:
   ✔ 3.7 Verified via the HTTP kernel in tinker with Mail::fake (act-admin's mailer is real MailerSend): validation, upsert (case-insensitive email), restore, honeypot, closed audition, emails' to/cc/reply-to/subjects, file link in confirmation, contact form, inline PDF download, 404, all 4 Email Templates samples render @done(26-12-07 01:38)
 
 Phase 4 – Director API (all behind director-show):
-  ☐ 4.1 GET /director/shows/{show}/audition → form data (AuditionForm::present + defaults), files, preview URL, page status (live / scheduled / ended / not built), build status
-  ☐ 4.2 PUT /director/shows/{show}/audition → validate + save (no HTML from the director) → AuditionPageBuilder::buildAndSave; GET .../audition/build-status for polling
-  ☐ 4.3 POST/DELETE /director/shows/{show}/audition/files — PDF/DOC/DOCX, max 20 MB each; an audition must be saved first
-  ☐ 4.4 GET .../registrations, DELETE .../registrations/{id} (soft), GET .../registrations.csv
-  ☐ 4.5 POST .../registrations/email {registration_ids, subject, body} → AuditionMessageMailer per registrant; ChangeLogger entry; returns {sent, failed}
-  ☐ 4.6 Verify: other show's registrations/files 403; responses contain only this show's data
+  ✔ 4.1 GET /director/shows/{show}/audition → form data (AuditionForm::present + defaults), files, preview URL, page status (live / scheduled / ended / not built), build status @started(26-12-07 02:30) @done(26-12-07 01:53)
+  ✔ 4.2 PUT /director/shows/{show}/audition → validate + save (no HTML from the director) → AuditionPageBuilder::buildAndSave; GET .../audition/build-status for polling @started(26-12-07 02:30) @done(26-12-07 01:53)
+    - html, registration_url, id and show_id from the client are ignored; registration_url saved as null (on-site registration)
+  ✔ 4.3 POST/DELETE /director/shows/{show}/audition/files — PDF/DOC/DOCX, max 20 MB each; an audition must be saved first @started(26-12-07 02:30) @done(26-12-07 01:53)
+  ✔ 4.4 GET .../registrations, DELETE .../registrations/{id} (soft), GET .../registrations/csv (not .csv — keeps the host's rewrite rules from treating it as a static file) @started(26-12-07 02:30) @done(26-12-07 01:53)
+    - CSV: BOM for Excel; phones written as ="…" (stay text, keep leading + / 0); other public text starting = + - @ gets an apostrophe
+  ✔ 4.5 POST .../registrations/email {registration_ids, subject, body} → AuditionMessageMailer per registrant; ChangeLogger entry; returns {sent, failed} @started(26-12-07 02:30) @done(26-12-07 01:53)
+    - Reply-To = the production-team member sending (the admin version will use the show's director)
+  ✔ 4.6 Verify: other show's registrations/files 403; responses contain only this show's data @started(26-12-07 02:30) @done(26-12-07 01:53)
+    - also: admin '*' token 403; deleting another show's file/registration 404/403; email ids from another audition skipped
+  ✔ 4.7 admin-section-route-map.json: stale director/auditions entries replaced with the 9 new routes (file is in storage/, not git — doc only, nothing reads it) @done(26-12-07 01:53)
 
 Phase 5 – Admin side:
   ☐ 5.1 Admin endpoints (permission:auditions) for files, registrations, CSV, email — same code as the director's (shared controller methods, show id from the route)

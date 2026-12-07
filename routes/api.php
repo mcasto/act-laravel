@@ -13,6 +13,7 @@ use App\Http\Controllers\CompTixController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSessionController;
+use App\Http\Controllers\DirectorAuditionController;
 use App\Http\Controllers\DirectorController;
 use App\Http\Controllers\FixrWebhooksController;
 use App\Http\Controllers\FlexLinkController;
@@ -215,13 +216,24 @@ Route::middleware('throttle:10,1')->post('/app/pair', [AppPairingController::cla
 Route::middleware('auth:sanctum')->post('/app/unpair', [AppPairingController::class, 'unpair']);
 
 /**
- * Director API — director-page tokens only, read-only. /director/shows lists
+ * Director API — director-page tokens only. /director/shows lists
  * the caller's active grants; per-show routes need an active grant for
  * {show} (EnsureDirectorShowAccess).
  */
 Route::middleware('auth:sanctum')->get('/director/shows', [DirectorController::class, 'shows']);
 Route::middleware(['auth:sanctum', 'director-show'])->prefix('/director/shows/{show}')->group(function () {
     Route::get('/sales', [DirectorController::class, 'sales']);
+
+    // Audition + registrations tabs — see DirectorAuditionController
+    Route::get('/audition', [DirectorAuditionController::class, 'auditionForm']);
+    Route::put('/audition', [DirectorAuditionController::class, 'saveAudition']);
+    Route::get('/audition/build-status', [DirectorAuditionController::class, 'buildStatus']);
+    Route::post('/audition/files', [DirectorAuditionController::class, 'uploadFile']);
+    Route::delete('/audition/files/{file}', [DirectorAuditionController::class, 'deleteFile']);
+    Route::get('/registrations', [DirectorAuditionController::class, 'registrations']);
+    Route::get('/registrations/csv', [DirectorAuditionController::class, 'registrationsCsv']);
+    Route::post('/registrations/email', [DirectorAuditionController::class, 'emailRegistrants']);
+    Route::delete('/registrations/{registration}', [DirectorAuditionController::class, 'deleteRegistration']);
 });
 
 /**

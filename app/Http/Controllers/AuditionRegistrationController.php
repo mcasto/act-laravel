@@ -46,10 +46,9 @@ class AuditionRegistrationController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email|max:255',
-            'phone' => ['required', 'string', 'max:40', 'regex:/^[0-9+()\-.\s]*[0-9][0-9+()\-.\s]*$/'],
-        ], [
-            'phone.regex' => 'Enter a valid WhatsApp / phone number.',
-        ], [
+            // Any text: phone formats vary too much to validate usefully.
+            'phone' => 'required|string|max:100',
+        ], [], [
             'first_name' => 'first name',
             'last_name' => 'last name',
             'phone' => 'WhatsApp / phone',
