@@ -68,10 +68,12 @@ Phase 5 – Admin side:
     - not clicked through in a browser (no browser tool here) — user to eyeball /admin/auditions/{id}
 
 Phase 6 – Public audition page (AuditionPage.vue):
-  ☐ 6.1 Below the page HTML: "Register to audition" card (id="register") — first, last, email, WhatsApp/phone
-  ☐ 6.2 "Scripts & sides" download list (public, above the form); after registering: thank-you; name/email saved per audition in localStorage for the contact form
-  ☐ 6.3 "Contact the director" card: name + email (pre-filled from the registration), subject, message
-  ☐ 6.4 Preview link: both forms visible but disabled, with a note
+  ✔ 6.1 Below the page HTML: "Register to audition" card (id="register") — first, last, email, WhatsApp/phone @started(26-12-07 03:00) @done(26-12-07 02:09)
+    - components/AuditionSignup.vue under the page HTML; clicks on "#…" links in the HTML scroll in-page (the router's scrollBehavior would jump to the top); scroll-margin for the fixed header
+  ✔ 6.2 "Scripts & sides" download list (public, above the form); after registering: thank-you; name/email saved per audition in localStorage for the contact form @started(26-12-07 03:00) @done(26-12-07 02:09)
+  ✔ 6.3 "Contact the director" card: name + email (pre-filled from the registration), subject, message @started(26-12-07 03:00) @done(26-12-07 02:09)
+  ✔ 6.4 Preview link: both forms visible but disabled, with a note @started(26-12-07 03:00) @done(26-12-07 02:09)
+  ✔ 6.5 Verified in headless Chrome over CDP (390px phone emulation, MAIL_MAILER=log temporarily): page button → form 90px from top, URL unchanged; empty submit flags all 4 fields; register → thank-you, contact form pre-filled, saved per audition; reload → "You're registered as…"; contact message sent; mail log To/Reply-To/subjects right; preview → banner, forms disabled, files still listed @done(26-12-07 02:09)
 
 Phase 7 – Director portal UI:
   ☐ 7.1 DirectorShow.vue: tabs Ticket Sales | Audition | Registrations (count badge); sales keeps its 60s refresh only while its tab is open
