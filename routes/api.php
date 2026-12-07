@@ -4,7 +4,6 @@ use App\Http\Controllers\AngelController;
 use App\Http\Controllers\AngelLevelController;
 use App\Http\Controllers\AnnouncementBannerController;
 use App\Http\Controllers\AppPairingController;
-use App\Http\Controllers\AuditionContactController;
 use App\Http\Controllers\AuditionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChangeLogController;
@@ -306,7 +305,6 @@ Route::post('/audition/generate-html', [AuditionController::class, 'generateHtml
     ->middleware(['auth:sanctum', 'permission:auditions']);
 Route::get('/audition/generate-html/{token}', [AuditionController::class, 'generationStatus'])
     ->middleware(['auth:sanctum', 'permission:auditions']);
-Route::post('/audition-contact', [AuditionContactController::class, 'create']);
 
 /**
  * Volunteer Routes

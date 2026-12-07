@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Helpers\LocalTime;
+use App\Support\AuditionNotice;
 use Illuminate\Support\Facades\Storage;
 
 class Audition extends Model
@@ -55,6 +57,52 @@ class Audition extends Model
     public function roles()
     {
         return $this->hasMany(AuditionRole::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** On-site audition registrations (current ones; removed ones are soft-deleted). */
+    public function registrations()
+    {
+        return $this->hasMany(AuditionRegistration::class)->orderBy('created_at');
+    }
+
+    /** Scripts/sides, in the order uploaded. */
+    public function files()
+    {
+        return $this->hasMany(AuditionFile::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** Within its display dates, i.e. the public page is live and takes registrations. */
+    public function isLive(): bool
+    {
+        $today = LocalTime::todayString();
+
+        return $this->display_date <= $today && $this->end_display_date >= $today;
+    }
+
+    /**
+     * Who "the director" is for this audition's emails (new registrations,
+     * the Contact the director form): the audition's contacts that have an
+     * email — its saved list, else the show's Director grant users — or the
+     * admin address when none has one.
+     *
+     * @return array<int, array{email: string, name: ?string}>
+     */
+    public function directorRecipients(): array
+    {
+        $contacts = $this->contacts
+            ?? ($this->show ? AuditionNotice::defaultContacts($this->show) : []);
+
+        $recipients = collect($contacts)
+            ->filter(fn ($c) => filter_var(trim((string) ($c['email'] ?? '')), FILTER_VALIDATE_EMAIL))
+            ->map(fn ($c) => ['email' => trim($c['email']), 'name' => trim((string) ($c['name'] ?? '')) ?: null])
+            ->unique(fn ($c) => strtolower($c['email']))
+            ->values()
+            ->all();
+
+        return $recipients ?: [[
+            'email' => config('mail.admin_to.address'),
+            'name' => config('mail.admin_to.name'),
+        ]];
     }
 
     /**

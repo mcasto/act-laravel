@@ -414,20 +414,4 @@ class AuditionController extends Controller
             $preview ? Audition::with(['show'])->where('show_id', $preview->show_id)->first() : null
         );
     }
-
-    /**
-     * Handle audition contact submission
-     *
-     * Simple passthrough method that returns the request data.
-     *
-     * @param Request $request The contact data
-     * @return JsonResponse The request data as JSON
-     *
-     * @source None (passthrough)
-     */
-    public function contact(Request $request): JsonResponse
-    {
-        $contact = $request->all();
-        return response()->json($contact);
-    }
 }
