@@ -31,13 +31,17 @@ Phase 2 – Shared audition logic:
   ✔ 2.4 Verified: admin GET → PUT unchanged → GET identical; plain generate-html over HTTP; save() create/update syncs children; faked Gemini: superseded build dropped, styled result applied, 503 → plain stays with message @done(26-12-07 01:31)
 
 Phase 3 – Public API:
-  ☐ 3.1 /current-audition + /audition-preview/{uid}: add registration_open + files [{name, size, url}]; never registrant data
-  ☐ 3.2 POST /auditions/{audition}/register (throttled, honeypot): validate, upsert by email, send AuditionRegistrationConfirmationMailer (to registrant, Reply-To director, with file links) + AuditionRegistrationNoticeMailer (to director recipients)
+  ✔ 3.1 /current-audition + /audition-preview/{uid}: add registration_open + files [{name, size, url}]; never registrant data @started(26-12-07 02:05) @done(26-12-07 01:38)
+  ✔ 3.2 POST /auditions/{audition}/register (throttled, honeypot): validate, upsert by email, send AuditionRegistrationConfirmationMailer (to registrant, Reply-To director, with file links) + AuditionRegistrationNoticeMailer (to director recipients) @started(26-12-07 02:05) @done(26-12-07 01:38)
+    - restoring a removed registration counts as new; the confirmation goes through PatronMail (no admin CC, but CC_EMAIL applies like every patron email)
     - only while the audition is within its display dates (preview link → form shown but disabled)
   ✘ 3.3 GET /audition-registrations/{token} — dropped: files are public, and the contact form pre-fills from what the browser saved at registration @cancelled(26-12-07)
-  ☐ 3.4 GET /audition-files/{token} → download (Content-Disposition: attachment, original name)
-  ☐ 3.5 POST /auditions/{audition}/contact-director (throttled, honeypot): AuditionContactDirectorMailer to director recipients, Reply-To the sender
-  ☐ 3.6 Register the 4 new emails in EmailTemplates (name, audience, trigger, recipient, sample) + Blade views
+  ✔ 3.4 GET /audition-files/{token} → download (Content-Disposition: attachment, original name) @started(26-12-07 02:05) @done(26-12-07 01:38)
+    - PDFs open inline (the phone's PDF viewer, which can save them); other types download
+  ✔ 3.5 POST /auditions/{audition}/contact-director (throttled, honeypot): AuditionContactDirectorMailer to director recipients, Reply-To the sender @started(26-12-07 02:05) @done(26-12-07 01:38)
+  ✔ 3.6 Register the 4 new emails in EmailTemplates (name, audience, trigger, recipient, sample) + Blade views @started(26-12-07 02:05) @done(26-12-07 01:38)
+    - from config mail.audition_from (AUDITION_FROM_ADDRESS, default CONTACT_FROM_ADDRESS; name "ACT Auditions")
+  ✔ 3.7 Verified via the HTTP kernel in tinker with Mail::fake (act-admin's mailer is real MailerSend): validation, upsert (case-insensitive email), restore, honeypot, closed audition, emails' to/cc/reply-to/subjects, file link in confirmation, contact form, inline PDF download, 404, all 4 Email Templates samples render @done(26-12-07 01:38)
 
 Phase 4 – Director API (all behind director-show):
   ☐ 4.1 GET /director/shows/{show}/audition → form data (AuditionForm::present + defaults), files, preview URL, page status (live / scheduled / ended / not built), build status

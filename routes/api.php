@@ -5,6 +5,7 @@ use App\Http\Controllers\AngelLevelController;
 use App\Http\Controllers\AnnouncementBannerController;
 use App\Http\Controllers\AppPairingController;
 use App\Http\Controllers\AuditionController;
+use App\Http\Controllers\AuditionRegistrationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChangeLogController;
 use App\Http\Controllers\MailLogController;
@@ -305,6 +306,11 @@ Route::post('/audition/generate-html', [AuditionController::class, 'generateHtml
     ->middleware(['auth:sanctum', 'permission:auditions']);
 Route::get('/audition/generate-html/{token}', [AuditionController::class, 'generationStatus'])
     ->middleware(['auth:sanctum', 'permission:auditions']);
+
+// On-site audition registration (public) — see AuditionRegistrationController
+Route::middleware('throttle:10,1')->post('/auditions/{audition}/register', [AuditionRegistrationController::class, 'register']);
+Route::middleware('throttle:5,1')->post('/auditions/{audition}/contact-director', [AuditionRegistrationController::class, 'contactDirector']);
+Route::get('/audition-files/{token}', [AuditionRegistrationController::class, 'downloadFile']);
 
 /**
  * Volunteer Routes

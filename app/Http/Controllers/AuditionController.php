@@ -183,18 +183,18 @@ class AuditionController extends Controller
      * Retrieves auditions that are currently within their display date range
      * (between display_date and end_display_date), including the related show data.
      *
-     * @return JsonResponse The current audition with show relationship or null
+     * @return JsonResponse The current audition with show relationship, files and registration_open, or null
      *
      * @source Database Model: Audition (reads with Show relationship)
      */
     public function current(): JsonResponse
     {
-        $currentAudition = Audition::with(['show'])
+        $currentAudition = Audition::with(['show', 'files'])
             ->where('display_date', '<=', LocalTime::todayString())
             ->where('end_display_date', '>=', LocalTime::todayString())
             ->first();
 
-        return response()->json($currentAudition);
+        return response()->json($currentAudition ? self::forPublic($currentAudition, registrationOpen: true) : null);
     }
 
     /**
@@ -210,8 +210,24 @@ class AuditionController extends Controller
     {
         $preview = AuditionPreview::where('uid', $uid)->first();
 
-        return response()->json(
-            $preview ? Audition::with(['show'])->where('show_id', $preview->show_id)->first() : null
-        );
+        $audition = $preview ? Audition::with(['show', 'files'])->where('show_id', $preview->show_id)->first() : null;
+
+        // The forms are shown but disabled on a preview, so staff checking
+        // the page can't register or email the director by mistake.
+        return response()->json($audition ? self::forPublic($audition, registrationOpen: false) : null);
+    }
+
+    /**
+     * The audition as the public page gets it: the model (with its show and
+     * HTML) plus registration_open and the scripts/sides as
+     * [{name, size, url}]. Never registrations.
+     */
+    private static function forPublic(Audition $audition, bool $registrationOpen): array
+    {
+        return [
+            ...$audition->toArray(),
+            'registration_open' => $registrationOpen,
+            'files' => $audition->files->map->forPublic()->values()->all(),
+        ];
     }
 }
