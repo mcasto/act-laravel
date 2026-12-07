@@ -53,50 +53,99 @@
         </div>
       </div>
 
-      <!-- Ticket sales -->
-      <div class="q-pa-md">
-        <div class="row items-center q-mb-md">
-          <div class="text-caption text-grey-7">
-            <template v-if="salesUpdatedAt">
-              Updated {{ salesUpdatedAt }}<template v-if="!offline"> · refreshes every minute</template>
-            </template>
+      <!-- Tabs -->
+      <q-tabs
+        v-model="tab"
+        dense
+        no-caps
+        align="justify"
+        active-color="secondary"
+        indicator-color="secondary"
+        class="bg-white text-grey-8 tabs-bar"
+      >
+        <q-tab name="sales" :icon="matConfirmationNumber" label="Ticket Sales" />
+        <q-tab name="audition" :icon="matTheaterComedy" label="Audition" />
+        <q-tab name="registrations" :icon="matPeople" label="Registrations">
+          <q-badge v-if="registrationCount" color="secondary" floating>{{ registrationCount }}</q-badge>
+        </q-tab>
+      </q-tabs>
+
+      <q-tab-panels v-model="tab" keep-alive animated class="bg-transparent">
+        <q-tab-panel name="sales" class="q-pa-none">
+          <!-- Ticket sales -->
+          <div class="q-pa-md">
+            <div class="row items-center q-mb-md">
+              <div class="text-caption text-grey-7">
+                <template v-if="salesUpdatedAt">
+                  Updated {{ salesUpdatedAt }}<template v-if="!offline"> · refreshes every minute</template>
+                </template>
+              </div>
+              <q-space />
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="secondary"
+                :icon="matRefresh"
+                label="Refresh"
+                :loading="salesLoading"
+                :disable="offline"
+                @click="loadSales"
+              />
+            </div>
+
+            <q-banner v-if="salesError" dense rounded class="bg-red-1 text-negative q-mb-md">
+              {{ salesError }}
+            </q-banner>
+
+            <div v-if="!sales && salesLoading" class="text-center q-pa-xl">
+              <q-spinner size="2.5em" color="secondary" />
+            </div>
+            <performance-sales-cards v-else-if="sales" :performances="sales.performances" />
           </div>
-          <q-space />
-          <q-btn
-            flat
-            dense
-            no-caps
-            color="secondary"
-            :icon="matRefresh"
-            label="Refresh"
-            :loading="salesLoading"
-            :disable="offline"
-            @click="loadSales"
-          />
-        </div>
+        </q-tab-panel>
 
-        <q-banner v-if="salesError" dense rounded class="bg-red-1 text-negative q-mb-md">
-          {{ salesError }}
-        </q-banner>
+        <q-tab-panel name="audition" class="q-pa-none">
+          <DirectorAuditionTab :show-id="showId" @auth-error="handleAuthError" />
+        </q-tab-panel>
 
-        <div v-if="!sales && salesLoading" class="text-center q-pa-xl">
-          <q-spinner size="2.5em" color="secondary" />
-        </div>
-        <performance-sales-cards v-else-if="sales" :performances="sales.performances" />
-      </div>
+        <q-tab-panel name="registrations" class="q-pa-md">
+          <div class="registrations-wrap">
+            <q-banner v-if="offline" dense rounded class="bg-grey-3 q-mb-md">
+              Registrations need a connection — they'll load when you're back online.
+            </q-banner>
+            <AuditionRegistrationsCard
+              v-else
+              :api="manageApi"
+              :show-name="show?.name || ''"
+              reply-note="Replies go to you."
+              @count="registrationCount = $event"
+            />
+          </div>
+        </q-tab-panel>
+      </q-tab-panels>
     </template>
   </q-page>
 </template>
 
 <script setup>
-import { matArrowBack, matLockClock, matRefresh } from "@quasar/extras/material-icons";
+import {
+  matArrowBack,
+  matConfirmationNumber,
+  matLockClock,
+  matPeople,
+  matRefresh,
+  matTheaterComedy,
+} from "@quasar/extras/material-icons";
 import { Notify } from "quasar";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { fetchSales, fetchShows, getToken } from "src/director/api";
+import { auditionManageApi, fetchSales, fetchShows, getToken } from "src/director/api";
 import { performanceRange } from "src/director/format";
 import { offline, shownAt } from "src/director/state";
+import AuditionRegistrationsCard from "src/components/AuditionRegistrationsCard.vue";
 import PerformanceSalesCards from "src/components/PerformanceSalesCards.vue";
+import DirectorAuditionTab from "src/pages/director/DirectorAuditionTab.vue";
 
 const REFRESH_MS = 60 * 1000;
 
@@ -109,6 +158,24 @@ const show = computed(() => shows.value.find((s) => s.id === showId.value) || nu
 const otherShows = computed(() => shows.value.filter((s) => s.id !== showId.value));
 
 const blocked = ref(null); // { title, message }
+
+// The open tab is kept in the URL (?tab=audition) so a reload or the
+// registration-notice email's link lands on the same tab.
+const TABS = ["sales", "audition", "registrations"];
+const tab = computed({
+  get: () => (TABS.includes(route.query.tab) ? route.query.tab : "sales"),
+  set: (value) => router.replace({ query: { ...route.query, tab: value === "sales" ? undefined : value } }),
+});
+
+const manageApi = computed(() => auditionManageApi(showId.value));
+const registrationCount = ref(0);
+const loadRegistrationCount = async () => {
+  try {
+    registrationCount.value = (await manageApi.value.listRegistrations()).length;
+  } catch {
+    // the badge is a nicety; the tab itself reports errors
+  }
+};
 
 const sales = ref(null);
 const salesLoading = ref(false);
@@ -176,19 +243,27 @@ const loadSales = async () => {
 let timer = null;
 const startTimer = () => {
   stopTimer();
-  timer = setInterval(() => document.visibilityState === "visible" && loadSales(), REFRESH_MS);
+  timer = setInterval(() => document.visibilityState === "visible" && tab.value === "sales" && loadSales(), REFRESH_MS);
 };
 const stopTimer = () => {
   clearInterval(timer);
   timer = null;
 };
 const onVisible = () => {
-  if (document.visibilityState === "visible" && !blocked.value) loadSales();
+  if (document.visibilityState === "visible" && !blocked.value && tab.value === "sales") loadSales();
 };
+
+// Back on the sales tab: refresh right away rather than waiting for the timer.
+watch(tab, (value) => {
+  if (value === "sales" && !blocked.value) loadSales();
+});
 
 // Back online: refresh (this also clears the offline banner).
 watch(offline, (isOffline) => {
-  if (!isOffline && !blocked.value) loadSales();
+  if (!isOffline && !blocked.value) {
+    loadSales();
+    loadRegistrationCount();
+  }
 });
 
 const loadAll = async () => {
@@ -198,7 +273,10 @@ const loadAll = async () => {
   if (!getToken()) return;
   shownAt.value = null;
   await loadSales();
-  if (!blocked.value) startTimer();
+  if (!blocked.value) {
+    startTimer();
+    loadRegistrationCount();
+  }
 };
 
 watch(showId, () => loadAll());
@@ -217,3 +295,14 @@ onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", onVisible);
 });
 </script>
+
+<style scoped>
+.tabs-bar {
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.registrations-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+}
+</style>

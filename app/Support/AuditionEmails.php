@@ -18,10 +18,10 @@ class AuditionEmails
         return url('/audition');
     }
 
-    /** The show on the director page. */
+    /** The show's Registrations tab on the director page. */
     public static function directorUrl(Audition $audition): string
     {
-        return url('/director/show/' . $audition->show_id);
+        return url('/director/show/' . $audition->show_id . '?tab=registrations');
     }
 
     /**

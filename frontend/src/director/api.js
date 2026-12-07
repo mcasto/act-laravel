@@ -4,6 +4,7 @@
 // refuses on every regular admin route, and it lives under its own
 // localStorage key so it never mixes with an admin login on the same browser.
 
+import { makeAuditionManageApi } from "src/assets/audition-manage-api";
 import { offline } from "src/director/state";
 
 const TOKEN_KEY = "act-director-token";
@@ -151,6 +152,24 @@ const cachedGet = async (key, path) => {
 
 export const fetchShows = () => cachedGet("shows", "/director/shows");
 export const fetchSales = (showId) => cachedGet(`sales:${showId}`, `/director/shows/${showId}/sales`);
+
+// Audition tab. Not cached for offline: it's an editing form.
+export const fetchAudition = (showId) => request("GET", `/director/shows/${showId}/audition`);
+export const saveAudition = (showId, payload) => request("PUT", `/director/shows/${showId}/audition`, payload);
+export const fetchBuildStatus = (showId) => request("GET", `/director/shows/${showId}/audition/build-status`);
+
+/**
+ * Scripts/sides + registrations, through the client shared with the admin
+ * Auditions page. A 401 drops this device's token, same as request().
+ */
+export const auditionManageApi = (showId) =>
+  makeAuditionManageApi({
+    base: `/api/director/shows/${showId}`,
+    token: getToken,
+    onHttpError: (status) => {
+      if (status === 401) clearSession();
+    },
+  });
 
 /** A readable default device name, e.g. "Safari on iPhone". */
 export const guessDeviceName = () => {

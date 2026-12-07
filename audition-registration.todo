@@ -76,10 +76,15 @@ Phase 6 – Public audition page (AuditionPage.vue):
   ✔ 6.5 Verified in headless Chrome over CDP (390px phone emulation, MAIL_MAILER=log temporarily): page button → form 90px from top, URL unchanged; empty submit flags all 4 fields; register → thank-you, contact form pre-filled, saved per audition; reload → "You're registered as…"; contact message sent; mail log To/Reply-To/subjects right; preview → banner, forms disabled, files still listed @done(26-12-07 02:09)
 
 Phase 7 – Director portal UI:
-  ☐ 7.1 DirectorShow.vue: tabs Ticket Sales | Audition | Registrations (count badge); sales keeps its 60s refresh only while its tab is open
-  ☐ 7.2 Extract the structured form from AdminAuditionConfig.vue into components/AuditionFields.vue (v-model, used by admin + director); admin keeps the HTML editor / build buttons
-  ☐ 7.3 Audition tab: display dates + AuditionFields + Files card; "Save & build page" → progress ("Page is live (plain); restyling with AI…" → done) + preview link
-  ☐ 7.4 Registrations tab: list (name, email, WhatsApp link, registered on), search, Email (one) / Email all, Download CSV, Remove; phone-friendly
+  ✔ 7.1 DirectorShow.vue: tabs Ticket Sales | Audition | Registrations (count badge); sales keeps its 60s refresh only while its tab is open @started(26-12-07 03:20) @done(26-12-07 02:29)
+    - open tab kept in the URL (?tab=audition|registrations); the registration-notice email links to ?tab=registrations
+  ✔ 7.2 Extract the structured form from AdminAuditionConfig.vue into components/AuditionFields.vue (v-model, used by admin + director); admin keeps the HTML editor / build buttons @started(26-12-07 03:20) @done(26-12-07 02:29)
+    - outside registration URL + note are admin-only (prop outside-registration)
+  ✔ 7.3 Audition tab: display dates + AuditionFields + Files card; "Save & build page" → progress ("Page is live (plain); restyling with AI…" → done) + preview link @started(26-12-07 03:20) @done(26-12-07 02:29)
+    - new audition defaults to showing for 30 days; Save & build bar sticks to the bottom
+  ✔ 7.4 Registrations tab: list (name, email, WhatsApp link, registered on), search, Email (one) / Email all, Download CSV, Remove; phone-friendly @started(26-12-07 03:20) @done(26-12-07 02:29)
+  ✔ 7.6 Verified in headless Chrome (390px phone): tabs + badge, ?tab= in URL, page status, no outside-reg field, save → plain-design message (no GEMINI_API_KEY in act-admin), file upload, registrations with WhatsApp links, Email all → 2 logged emails replying to the director; admin page (1280px, owner) renders all sections + both cards and shows the director's edit. Test data removed, audition 9 restored @done(26-12-07 02:29)
+    - posters don't load on the dev server (no /storage proxy) — same as before, not new
   ✔ 7.5 Shared components/RegistrantEmailDialog.vue (subject + q-editor), used by admin + director — built in Phase 5
 
 Phase 8 – Director email login (/director) — no typing codes, ever (user, 2026-12-07):
