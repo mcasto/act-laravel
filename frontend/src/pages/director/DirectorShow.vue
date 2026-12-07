@@ -186,7 +186,7 @@ const salesUpdatedAt = ref("");
 // person's account removed) — the API client has already dropped the token.
 const handleAuthError = (e) => {
   if (e.status === 401) {
-    Notify.create({ type: "warning", message: "This device was disconnected. Enter a new setup code." });
+    Notify.create({ type: "warning", message: "This device was disconnected. Sign in again with your email." });
     router.replace({ name: "director-setup" });
     return true;
   }

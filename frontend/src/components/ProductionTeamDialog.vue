@@ -10,9 +10,10 @@
       <q-card-section class="text-caption text-grey-7 q-pb-none">
         These people can see {{ show?.name }} on the director page
         ({{ directorUrl }}) — seats
-        reserved, sold-out status and the audition notice — between their start
+        reserved, sold-out status, the audition page and its registrations — between their start
         and end dates. Leave a date blank for no limit. Every role gets the same
-        access; the role is just a label.
+        access; the role is just a label. They sign in there with the email
+        address on their user account — no setup code needed.
       </q-card-section>
 
       <q-card-section v-if="loading" class="text-center q-py-xl">

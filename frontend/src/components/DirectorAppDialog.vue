@@ -18,14 +18,18 @@
       <!-- Setup code -->
       <q-card-section>
         <div class="text-subtitle1 q-mb-xs">Set up a phone or computer</div>
+        <div class="text-caption text-grey-7 q-mb-sm">
+          Usually there's nothing to do here: {{ user?.name }} opens
+          <b>{{ directorUrl }}</b>, enters their email ({{ user?.email }}) and taps
+          the sign-in link we email them. That works while they're on a show's
+          Production Team Access and their end date hasn't passed. On an iPhone,
+          they should add the page to their Home Screen first and sign in there.
+        </div>
         <div class="text-caption text-grey-7 q-mb-md">
-          Generate a one-time code and give it to {{ user?.name }}. They open
-          <b>{{ directorUrl }}</b> on their phone or computer and enter the code
-          to connect that device. Each code works once and expires after 15
-          minutes, and making a new code cancels any unused one. They'll only
-          see the shows they've been added to under each show's Production Team
-          Access. On an iPhone, they should add the page to their Home Screen
-          first and enter the code there.
+          If the email isn't reaching them, generate a one-time setup code instead
+          and give it to them: they enter it under <b>Have a setup code from the
+          theater?</b> Each code works once and expires after 15 minutes, and making
+          a new code cancels any unused one.
         </div>
 
         <div v-if="code && !codeExpired" class="text-center q-mb-md">

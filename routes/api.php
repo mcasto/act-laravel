@@ -16,6 +16,7 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSessionController;
 use App\Http\Controllers\DirectorAuditionController;
 use App\Http\Controllers\DirectorController;
+use App\Http\Controllers\DirectorEmailLoginController;
 use App\Http\Controllers\FixrWebhooksController;
 use App\Http\Controllers\FlexLinkController;
 use App\Http\Controllers\FlexPurchaseController;
@@ -216,6 +217,15 @@ Route::middleware(['auth:sanctum', 'admin-token'])->delete('/users/{id}/app-devi
 Route::middleware('throttle:10,1')->post('/app/pair', [AppPairingController::class, 'pair']);
 Route::middleware('auth:sanctum')->post('/app/unpair', [AppPairingController::class, 'unpair']);
 
+// Director page email sign-in (no codes to type) — see DirectorEmailLoginController
+// Each throttle has its own prefix: without one, every plain throttle:N
+// shares a single per-IP counter, so the waiting screen's claim polling
+// would use up the request limit.
+Route::middleware('throttle:5,1,email-login-start')->post('/app/email-login', [DirectorEmailLoginController::class, 'start']);
+Route::middleware('throttle:30,1,email-login-link')->get('/app/email-login/link/{token}', [DirectorEmailLoginController::class, 'linkInfo']);
+Route::middleware('throttle:10,1,email-login-approve')->post('/app/email-login/link/{token}/approve', [DirectorEmailLoginController::class, 'approve']);
+Route::middleware('throttle:60,1,email-login-claim')->post('/app/email-login/claim', [DirectorEmailLoginController::class, 'claim']);
+
 /**
  * Director API — director-page tokens only. /director/shows lists
  * the caller's active grants; per-show routes need an active grant for
@@ -333,8 +343,8 @@ Route::middleware(['auth:sanctum', 'permission:auditions'])->prefix('/admin/audi
 });
 
 // On-site audition registration (public) — see AuditionRegistrationController
-Route::middleware('throttle:10,1')->post('/auditions/{audition}/register', [AuditionRegistrationController::class, 'register']);
-Route::middleware('throttle:5,1')->post('/auditions/{audition}/contact-director', [AuditionRegistrationController::class, 'contactDirector']);
+Route::middleware('throttle:10,1,audition-register')->post('/auditions/{audition}/register', [AuditionRegistrationController::class, 'register']);
+Route::middleware('throttle:5,1,audition-contact')->post('/auditions/{audition}/contact-director', [AuditionRegistrationController::class, 'contactDirector']);
 Route::get('/audition-files/{token}', [AuditionRegistrationController::class, 'downloadFile']);
 
 /**

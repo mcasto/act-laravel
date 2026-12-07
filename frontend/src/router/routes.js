@@ -1038,6 +1038,13 @@ const routes = [
         meta: { nav: false },
       },
       {
+        // The sign-in email's "Sign me in" button (DirectorLogin.vue).
+        name: "director-login",
+        path: "login/:token",
+        component: () => import("pages/director/DirectorLogin.vue"),
+        meta: { nav: false },
+      },
+      {
         name: "director-show",
         path: "show/:id(\\d+)",
         component: () => import("pages/director/DirectorShow.vue"),

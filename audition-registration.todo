@@ -89,13 +89,14 @@ Phase 7 – Director portal UI:
 
 Phase 8 – Director email login (/director) — no typing codes, ever (user, 2026-12-07):
   Flow: enter email → this screen waits → tap the emailed link (opens in any browser/device) → "Sign in on <device>?" → Yes → the waiting screen (incl. an installed iPhone app, whose storage Safari can't reach) picks up its token by polling
-  ☐ 8.1 Table director_login_requests: user_id (nullable), email, device_name, request_secret hash (kept by the waiting screen), link_token hash (emailed), expires_at (5 min), approved_at, claimed_at, timestamps
-  ☐ 8.2 POST /api/app/email-login {email, device_name} (throttled) → always {request_id, secret} with the same message; only a user whose grant hasn't ended gets the email (DirectorLoginMailer: one "Sign in" button → /director/login/{link_token}), so it can't probe emails
-  ☐ 8.3 GET /api/app/email-login/link/{link_token} → {device_name, requested_at, valid}; POST …/approve → approved_at (single use, within 5 min)
-  ☐ 8.4 POST /api/app/email-login/claim {request_id, secret} → pending | expired | {token, user}: issues the 'director' Sanctum token once (claimed_at), named after the device
-  ☐ 8.5 DirectorSetup.vue: email field is the main way in ("Email me a sign-in link") → waiting state (polls every 3s, also on returning to the app, "Send again", 5-min countdown); admin setup code tucked under "Have a setup code?"
-  ☐ 8.6 /director/login/:token page: "Sign in on Safari on iPhone?" + Yes button; if this browser is the one that asked, it signs in here too and goes to the show; otherwise "Done — go back to the director page / app"
-  ☐ 8.7 Register DirectorLoginMailer in EmailTemplates; admin Director App / Production Team dialogs: "they just enter their email at actseats.com/director"
+  ✔ 8.1 Table director_login_requests: user_id (nullable), email, device_name, request_secret hash (kept by the waiting screen), link_token hash (emailed), expires_at (5 min), approved_at, claimed_at, timestamps @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.2 POST /api/app/email-login {email, device_name} (throttled) → always {request_id, secret} with the same message; only a user whose grant hasn't ended gets the email (DirectorLoginMailer: one "Sign in" button → /director/login/{link_token}), so it can't probe emails @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.3 GET /api/app/email-login/link/{link_token} → {device_name, requested_at, valid}; POST …/approve → approved_at (single use, within 5 min) @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.4 POST /api/app/email-login/claim {request_id, secret} → pending | expired | {token, user}: issues the 'director' Sanctum token once (claimed_at), named after the device @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.5 DirectorSetup.vue: email field is the main way in ("Email me a sign-in link") → waiting state (polls every 3s, also on returning to the app, "Send again", 5-min countdown); admin setup code tucked under "Have a setup code?" @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.6 /director/login/:token page: "Sign in on Safari on iPhone?" + Yes button; if this browser is the one that asked, it signs in here too and goes to the show; otherwise "Done — go back to the director page / app" @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.7 Register DirectorLoginMailer in EmailTemplates; admin Director App / Production Team dialogs: "they just enter their email at actseats.com/director" @started(26-12-07 02:30) @done(26-12-07 02:43)
+  ✔ 8.8 Verified in two headless Chromes (two devices): ask on A → approve on B → A signs itself in; used link refused; same-browser approve signs in and goes to the show; expired link message; unknown email gets the same waiting screen and no mail. Found + fixed: plain throttle:N routes share one per-IP counter, so claim polling 429'd "Send a new link" — every new throttle now has its own prefix. Test tokens/requests removed @done(26-12-07 02:43)
 
 Phase 9 – Verify:
   ☐ 9.1 End to end on act-admin.test: director builds page → public page live → register → confirmation + director emails (log mailer) → contact form → registrations list → email all → CSV → file download

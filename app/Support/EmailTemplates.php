@@ -14,6 +14,7 @@ use App\Mail\CourseEnrollmentConfirmedMailer;
 use App\Mail\CourseInquiryConfirmationMailer;
 use App\Mail\CourseInquiryMailer;
 use App\Mail\CourseMessageMailer;
+use App\Mail\DirectorLoginMailer;
 use App\Mail\FlexPurchaseConfirmationMailer;
 use App\Mail\FlexPurchaseMailer;
 use App\Mail\FlexRedemptionVerifyMailer;
@@ -320,6 +321,19 @@ class EmailTemplates
                     'email'     => 'jane@example.com',
                     'subject'   => 'Can I audition late?',
                     'body_text' => "Hi! I can't make Thursday — could I come Saturday instead?\n\nThanks,\nJane",
+                ]),
+            ],
+            'director-login' => [
+                'name'      => 'Director page sign-in link',
+                'audience'  => 'Staff',
+                'trigger'   => 'Automatic: someone on a show\'s production team enters their email on the director page (actseats.com/director).',
+                'recipient' => 'That person only — never CC\'d. Sent only to users whose production team access hasn\'t ended.',
+                'notes'     => 'The button approves the sign-in waiting on the device that asked; it works once, for 5 minutes. Switching this off stops email sign-in (setup codes from Users still work).',
+                'sample'    => fn () => new DirectorLoginMailer([
+                    'name'        => 'Sam Director',
+                    'device_name' => 'Safari on iPhone',
+                    'link'        => url('/director/login/sample'),
+                    'minutes'     => \App\Models\DirectorLoginRequest::LIFETIME_MINUTES,
                 ]),
             ],
             'volunteer-contact-mailer' => [

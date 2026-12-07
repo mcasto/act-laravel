@@ -117,6 +117,59 @@ export const pair = async (code, deviceName) => {
   return body.user;
 };
 
+// ---- Email sign-in (no codes to type) ----
+// The screen that asks keeps {request_id, secret, email, expires_at} here and
+// polls claimEmailLogin(); tapping the emailed link (any browser or device)
+// approves it. See DirectorEmailLoginController.
+const PENDING_KEY = "act-director-login-pending";
+
+export const getPendingLogin = () => {
+  try {
+    const pending = JSON.parse(read(PENDING_KEY) || "null");
+    return pending && new Date(pending.expires_at).getTime() > Date.now() - 10 * 60 * 1000 ? pending : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearPendingLogin = () => write(PENDING_KEY, null);
+
+export const requestEmailLogin = async (email, deviceName) => {
+  const body = await request(
+    "POST",
+    "/app/email-login",
+    { email: email.trim(), device_name: deviceName.trim() },
+    { auth: false },
+  );
+  const pending = { ...body, email: email.trim() };
+  write(PENDING_KEY, JSON.stringify(pending));
+  return pending;
+};
+
+/** 'pending' | 'expired' | 'success' (this device is now signed in). */
+export const claimEmailLogin = async () => {
+  const pending = getPendingLogin();
+  if (!pending) return "expired";
+  const body = await request(
+    "POST",
+    "/app/email-login/claim",
+    { request_id: pending.request_id, secret: pending.secret },
+    { auth: false },
+  );
+  if (body.status === "success") {
+    write(TOKEN_KEY, body.token);
+    write(USER_KEY, JSON.stringify(body.user));
+    clearPendingLogin();
+  }
+  return body.status;
+};
+
+export const fetchLoginLink = (token) =>
+  request("GET", `/app/email-login/link/${encodeURIComponent(token)}`, undefined, { auth: false });
+
+export const approveLoginLink = (token) =>
+  request("POST", `/app/email-login/link/${encodeURIComponent(token)}/approve`, undefined, { auth: false });
+
 export const unpair = async () => {
   try {
     await request("POST", "/app/unpair");
