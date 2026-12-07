@@ -59,8 +59,8 @@ class AuditionFile extends Model
         return url($this->downloadPath());
     }
 
-    /** {name, size, url} — what registrants see. */
-    public function forRegistrant(): array
+    /** {name, size, url} — what the public audition page lists. */
+    public function forPublic(): array
     {
         return [
             'name' => $this->original_name,

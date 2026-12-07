@@ -8,12 +8,13 @@ Audition Registration + Director Auditions:
     - Contact form: name, email, subject, message, all required; name/email pre-filled from this browser's registration. Reply-To = the sender
     - "The director" = the audition's contacts that have an email (default: the show's Director grant users); none → the admin address
     - Extras: registrant confirmation email, director notified per signup, admin sees registrations too, CSV export
-    - Scripts/sides: director uploads files (mostly PDF); each is its own download link. DEFAULT TO CONFIRM: the links are shown only to registrants (on the page right after registering, on return visits from the same browser, and in the confirmation email), not to everyone who views the page
+    - Scripts/sides: director uploads files (mostly PDF); each is its own download link, listed publicly on the audition page (people look over the parts before deciding to register) and in the confirmation email (user, 2026-12-07)
+    - Director login: /director asks for an email; anyone with production team access gets a link that signs them in, valid 5 minutes (user, 2026-12-07) — Phase 8
     - Emails from the director to registrants: one email per registrant ("Hello [first name],"), Reply-To the director, not CC'd to admin — same as class messages
 
 Phase 1 – Schema & models:
   ✔ 1.1 Recopy dev DB laravel_act → laravel_act_admin (it's behind main's migrations), migrate @started(26-12-07 01:17) @done(26-12-07 01:21)
-  ✔ 1.2 Migration audition_registrations: audition_id FK, first_name, last_name, email, phone, token (uuid, for the registrant's own browser), soft deletes, timestamps @started(26-12-07 01:17) @done(26-12-07 01:21)
+  ✔ 1.2 Migration audition_registrations: audition_id FK, first_name, last_name, email, phone, soft deletes, timestamps @started(26-12-07 01:17) @done(26-12-07 01:21)
     - unique (audition_id, email); a removed registration that registers again is restored
   ✔ 1.3 Migration audition_files: audition_id FK, original_name, path (private disk, audition-files/), mime, size, token (uuid, the download link), sort_order, timestamps @started(26-12-07 01:17) @done(26-12-07 01:21)
   ✔ 1.4 Models AuditionRegistration, AuditionFile; Audition registrations(), files(), isLive(); deleting an AuditionFile deletes its stored file @started(26-12-07 01:17) @done(26-12-07 01:21)
@@ -22,15 +23,18 @@ Phase 1 – Schema & models:
   ✔ 1.6 Audition::directorRecipients(): [email, name] from the effective contacts (saved contacts, else AuditionNotice::defaultContacts), fallback mail.admin_to @started(26-12-07 01:17) @done(26-12-07 01:21)
 
 Phase 2 – Shared audition logic:
-  ☐ 2.1 Move rules / attributeNames / auditionAttributes / syncChildren / present out of AuditionController into App\Support\AuditionForm, so the director API saves exactly like the admin
-  ☐ 2.2 App\Support\AuditionPageBuilder: plain(data, show) and buildAndSave(audition) — saves the plain page, then (terminating callback) Gemini; result applied only if no newer build started (cache key per audition), status in cache for polling
-  ☐ 2.3 Move CourseController::sanitizeEmailHtml into App\Helpers\EmailHtml, used by both
+  ✔ 2.1 Move rules / attributeNames / auditionAttributes / syncChildren / present out of AuditionController into App\Support\AuditionForm, so the director API saves exactly like the admin @started(26-12-07 01:40) @done(26-12-07 01:31)
+    - AuditionForm::validator() / save() / present(); present() returns plain arrays so it also feeds AuditionNotice::data()
+  ✔ 2.2 App\Support\AuditionPageBuilder: plain(data, show) and buildAndSave(audition) — saves the plain page, then (terminating callback) Gemini; result applied only if no newer build started (cache key per audition), status in cache for polling @started(26-12-07 01:40) @done(26-12-07 01:31)
+    - status states: styling → styled | plain (+ message); admin generateHtml now uses plain() + afterResponse() too
+  ✔ 2.3 Move CourseController::sanitizeEmailHtml into App\Helpers\EmailHtml, used by both @started(26-12-07 01:40) @done(26-12-07 01:31)
+  ✔ 2.4 Verified: admin GET → PUT unchanged → GET identical; plain generate-html over HTTP; save() create/update syncs children; faked Gemini: superseded build dropped, styled result applied, 503 → plain stays with message @done(26-12-07 01:31)
 
 Phase 3 – Public API:
-  ☐ 3.1 /current-audition + /audition-preview/{uid}: add registration_open, file_count; never file tokens or registrant data
-  ☐ 3.2 POST /auditions/{audition}/register (throttled, honeypot): validate, upsert by email, send AuditionRegistrationConfirmationMailer (to registrant, Reply-To director, with file links) + AuditionRegistrationNoticeMailer (to director recipients); returns {token, first_name, last_name, email, files}
+  ☐ 3.1 /current-audition + /audition-preview/{uid}: add registration_open + files [{name, size, url}]; never registrant data
+  ☐ 3.2 POST /auditions/{audition}/register (throttled, honeypot): validate, upsert by email, send AuditionRegistrationConfirmationMailer (to registrant, Reply-To director, with file links) + AuditionRegistrationNoticeMailer (to director recipients)
     - only while the audition is within its display dates (preview link → form shown but disabled)
-  ☐ 3.3 GET /audition-registrations/{token} → the registrant's own name/email + the audition's files (return visits)
+  ✘ 3.3 GET /audition-registrations/{token} — dropped: files are public, and the contact form pre-fills from what the browser saved at registration @cancelled(26-12-07)
   ☐ 3.4 GET /audition-files/{token} → download (Content-Disposition: attachment, original name)
   ☐ 3.5 POST /auditions/{audition}/contact-director (throttled, honeypot): AuditionContactDirectorMailer to director recipients, Reply-To the sender
   ☐ 3.6 Register the 4 new emails in EmailTemplates (name, audience, trigger, recipient, sample) + Blade views
@@ -51,7 +55,7 @@ Phase 5 – Admin side:
 
 Phase 6 – Public audition page (AuditionPage.vue):
   ☐ 6.1 Below the page HTML: "Register to audition" card (id="register") — first, last, email, WhatsApp/phone
-  ☐ 6.2 After registering: thank-you + "Scripts & sides" download links; saved per audition in localStorage so a return visit shows the links (via 3.3)
+  ☐ 6.2 "Scripts & sides" download list (public, above the form); after registering: thank-you; name/email saved per audition in localStorage for the contact form
   ☐ 6.3 "Contact the director" card: name + email (pre-filled from the registration), subject, message
   ☐ 6.4 Preview link: both forms visible but disabled, with a note
 
@@ -62,7 +66,14 @@ Phase 7 – Director portal UI:
   ☐ 7.4 Registrations tab: list (name, email, WhatsApp link, registered on), search, Email (one) / Email all, Download CSV, Remove; phone-friendly
   ☐ 7.5 Shared components/RegistrantEmailDialog.vue (subject + q-editor), used by admin + director
 
-Phase 8 – Verify:
-  ☐ 8.1 End to end on act-admin.test: director builds page → public page live → register → confirmation + director emails (log mailer) → contact form → registrations list → email all → CSV → file download
-  ☐ 8.2 Phone-size viewport for the public page and director tabs
-  ☐ 8.3 Prod notes for the user: migrations, GEMINI_API_KEY, storage/app/private/audition-files writable
+Phase 8 – Director email login (/director):
+  ☐ 8.1 POST /api/app/email-login {email} (throttled): if a user with that email has a grant that hasn't ended, AppPairingCode::issueFor(user, lifetime 5 min) and email DirectorLoginMailer; always the same answer ("if that email has production team access, a link is on its way") so it can't be used to probe emails
+  ☐ 8.2 Email: "Sign in to the director page" button → /director/login?code=XXXX (auto-pairs via the existing POST /api/app/pair), plus the code itself for an installed iPhone app (links open in Safari, which has separate storage)
+  ☐ 8.3 DirectorSetup.vue: email field first ("Send me a sign-in link"), then "Enter the code from the email" (same code box as today); admin setup codes still work there
+  ☐ 8.4 /director/login route: reads ?code, pairs with the guessed device name, goes to the show; expired/used → back to Setup with a message
+  ☐ 8.5 Register DirectorLoginMailer in EmailTemplates; admin Director App / Production Team dialogs mention the email sign-in
+
+Phase 9 – Verify:
+  ☐ 9.1 End to end on act-admin.test: director builds page → public page live → register → confirmation + director emails (log mailer) → contact form → registrations list → email all → CSV → file download
+  ☐ 9.2 Phone-size viewport for the public page and director tabs
+  ☐ 9.3 Prod notes for the user: migrations, GEMINI_API_KEY, storage/app/private/audition-files writable

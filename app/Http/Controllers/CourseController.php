@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\EmailHtml;
 use App\Helpers\LocalTime;
 use App\Helpers\PatronMail;
 use App\Helpers\RefId;
@@ -632,7 +633,7 @@ class CourseController extends Controller
             'body'          => 'required|string|max:50000',
         ]);
 
-        $body = $this->sanitizeEmailHtml($validated['body']);
+        $body = EmailHtml::sanitize($validated['body']);
 
         if (trim(strip_tags($body)) === '') {
             return response()->json([
@@ -679,26 +680,6 @@ class CourseController extends Controller
             'sent'   => count($sent),
             'failed' => $failed,
         ]);
-    }
-
-    /**
-     * The body comes from the admin's q-editor as HTML. Only admins can
-     * send these, but it still lands in patrons' inboxes, so keep just the
-     * formatting tags the editor produces and drop event handlers, inline
-     * javascript: links and anything script-like.
-     */
-    private function sanitizeEmailHtml(string $html): string
-    {
-        $allowed = '<p><div><br><b><strong><i><em><u><s><strike><ul><ol><li>'
-            . '<h1><h2><h3><h4><h5><h6><blockquote><pre><code><a><font><span><hr><sub><sup>';
-
-        // strip_tags() alone would keep a <script>'s contents as visible text.
-        $html = preg_replace('#<(script|style)\b[^>]*>.*?</\1\s*>#is', '', $html);
-        $html = strip_tags($html, $allowed);
-        $html = preg_replace('/\s+on\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
-        $html = preg_replace('/(href|src)\s*=\s*(["\']?)\s*(javascript|vbscript|data):[^"\'>\s]*\2/i', '$1="#"', $html);
-
-        return $html;
     }
 
     /**

@@ -8,9 +8,10 @@ return new class extends Migration
 {
     /**
      * Scripts/sides for an audition (almost always PDFs), uploaded by the
-     * director or an admin. Stored on the private disk under audition-files/;
-     * downloaded by registrants through /api/audition-files/{token}, so the
-     * file's own path is never public.
+     * director or an admin. Listed publicly on the audition page (people look
+     * over the parts before deciding to register). Stored on the private disk
+     * under audition-files/ and downloaded through /api/audition-files/{token},
+     * so removing a file takes it offline at once.
      */
     public function up(): void
     {
