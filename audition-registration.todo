@@ -9,7 +9,7 @@ Audition Registration + Director Auditions:
     - "The director" = the audition's contacts that have an email (default: the show's Director grant users); none → the admin address
     - Extras: registrant confirmation email, director notified per signup, admin sees registrations too, CSV export
     - Scripts/sides: director uploads files (mostly PDF); each is its own download link, listed publicly on the audition page (people look over the parts before deciding to register) and in the confirmation email (user, 2026-12-07)
-    - Director login: /director asks for an email; anyone with production team access gets a link that signs them in, valid 5 minutes (user, 2026-12-07) — Phase 8
+    - Director login: /director asks for an email; anyone with production team access gets a link, valid 5 minutes; tapping it approves the waiting screen's sign-in — nobody ever types a code (user, 2026-12-07) — Phase 8
     - Emails from the director to registrants: one email per registrant ("Hello [first name],"), Reply-To the director, not CC'd to admin — same as class messages
 
 Phase 1 – Schema & models:
@@ -66,12 +66,15 @@ Phase 7 – Director portal UI:
   ☐ 7.4 Registrations tab: list (name, email, WhatsApp link, registered on), search, Email (one) / Email all, Download CSV, Remove; phone-friendly
   ☐ 7.5 Shared components/RegistrantEmailDialog.vue (subject + q-editor), used by admin + director
 
-Phase 8 – Director email login (/director):
-  ☐ 8.1 POST /api/app/email-login {email} (throttled): if a user with that email has a grant that hasn't ended, AppPairingCode::issueFor(user, lifetime 5 min) and email DirectorLoginMailer; always the same answer ("if that email has production team access, a link is on its way") so it can't be used to probe emails
-  ☐ 8.2 Email: "Sign in to the director page" button → /director/login?code=XXXX (auto-pairs via the existing POST /api/app/pair), plus the code itself for an installed iPhone app (links open in Safari, which has separate storage)
-  ☐ 8.3 DirectorSetup.vue: email field first ("Send me a sign-in link"), then "Enter the code from the email" (same code box as today); admin setup codes still work there
-  ☐ 8.4 /director/login route: reads ?code, pairs with the guessed device name, goes to the show; expired/used → back to Setup with a message
-  ☐ 8.5 Register DirectorLoginMailer in EmailTemplates; admin Director App / Production Team dialogs mention the email sign-in
+Phase 8 – Director email login (/director) — no typing codes, ever (user, 2026-12-07):
+  Flow: enter email → this screen waits → tap the emailed link (opens in any browser/device) → "Sign in on <device>?" → Yes → the waiting screen (incl. an installed iPhone app, whose storage Safari can't reach) picks up its token by polling
+  ☐ 8.1 Table director_login_requests: user_id (nullable), email, device_name, request_secret hash (kept by the waiting screen), link_token hash (emailed), expires_at (5 min), approved_at, claimed_at, timestamps
+  ☐ 8.2 POST /api/app/email-login {email, device_name} (throttled) → always {request_id, secret} with the same message; only a user whose grant hasn't ended gets the email (DirectorLoginMailer: one "Sign in" button → /director/login/{link_token}), so it can't probe emails
+  ☐ 8.3 GET /api/app/email-login/link/{link_token} → {device_name, requested_at, valid}; POST …/approve → approved_at (single use, within 5 min)
+  ☐ 8.4 POST /api/app/email-login/claim {request_id, secret} → pending | expired | {token, user}: issues the 'director' Sanctum token once (claimed_at), named after the device
+  ☐ 8.5 DirectorSetup.vue: email field is the main way in ("Email me a sign-in link") → waiting state (polls every 3s, also on returning to the app, "Send again", 5-min countdown); admin setup code tucked under "Have a setup code?"
+  ☐ 8.6 /director/login/:token page: "Sign in on Safari on iPhone?" + Yes button; if this browser is the one that asked, it signs in here too and goes to the show; otherwise "Done — go back to the director page / app"
+  ☐ 8.7 Register DirectorLoginMailer in EmailTemplates; admin Director App / Production Team dialogs: "they just enter their email at actseats.com/director"
 
 Phase 9 – Verify:
   ☐ 9.1 End to end on act-admin.test: director builds page → public page live → register → confirmation + director emails (log mailer) → contact form → registrations list → email all → CSV → file download
