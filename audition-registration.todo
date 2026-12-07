@@ -88,4 +88,4 @@ Phase 8 – Director email login (/director) — no typing codes, ever (user, 20
 Phase 9 – Verify:
   ☐ 9.1 End to end on act-admin.test: director builds page → public page live → register → confirmation + director emails (log mailer) → contact form → registrations list → email all → CSV → file download
   ☐ 9.2 Phone-size viewport for the public page and director tabs
-  ☐ 9.3 Prod notes for the user: migrations, GEMINI_API_KEY, storage/app/private/audition-files writable
+  ☐ 9.3 Prod notes for the user: migrations, GEMINI_API_KEY, storage/app/private/audition-files writable, PHP upload_max_filesize/post_max_size ≥ 20M (local CLI PHP is 2M — check Herd and the cPanel MultiPHP INI), copy the updated admin-section-route-map.json
