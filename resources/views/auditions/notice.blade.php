@@ -203,16 +203,17 @@ font-size: 20px;
 @if($loop->first)<strong>{{ $line }}</strong>@else{{ $line }}@endif @if(!$loop->last)<br>@endif
 @endforeach
 </p>
-@if($registration_url || $script_url)
 <div class="act-actions">
 @if($registration_url)
 <a class="act-button" href="{{ $registration_url }}" target="_blank" rel="noopener">Register to Audition</a>
+@else
+<a class="act-button" href="#register">Register to Audition</a>
 @endif
 @if($script_url)
 <a class="act-button act-button-dark" href="{{ $script_url }}" target="_blank" rel="noopener">Script &amp; Audition Excerpts</a>
 @endif
 </div>
-@endif
+{{-- The note ("include your name, WhatsApp/phone…") is for an outside form; the on-site form asks for those itself. --}}
 @if($registration_url && $registration_note)
 <p class="act-small">{{ $registration_note }}</p>
 @endif

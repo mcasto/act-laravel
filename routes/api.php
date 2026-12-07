@@ -4,6 +4,7 @@ use App\Http\Controllers\AngelController;
 use App\Http\Controllers\AngelLevelController;
 use App\Http\Controllers\AnnouncementBannerController;
 use App\Http\Controllers\AppPairingController;
+use App\Http\Controllers\AdminAuditionManageController;
 use App\Http\Controllers\AuditionController;
 use App\Http\Controllers\AuditionRegistrationController;
 use App\Http\Controllers\AuthController;
@@ -228,6 +229,7 @@ Route::middleware(['auth:sanctum', 'director-show'])->prefix('/director/shows/{s
     Route::get('/audition', [DirectorAuditionController::class, 'auditionForm']);
     Route::put('/audition', [DirectorAuditionController::class, 'saveAudition']);
     Route::get('/audition/build-status', [DirectorAuditionController::class, 'buildStatus']);
+    Route::get('/audition/files', [DirectorAuditionController::class, 'listFiles']);
     Route::post('/audition/files', [DirectorAuditionController::class, 'uploadFile']);
     Route::delete('/audition/files/{file}', [DirectorAuditionController::class, 'deleteFile']);
     Route::get('/registrations', [DirectorAuditionController::class, 'registrations']);
@@ -318,6 +320,17 @@ Route::post('/audition/generate-html', [AuditionController::class, 'generateHtml
     ->middleware(['auth:sanctum', 'permission:auditions']);
 Route::get('/audition/generate-html/{token}', [AuditionController::class, 'generationStatus'])
     ->middleware(['auth:sanctum', 'permission:auditions']);
+
+// Admin Auditions page: scripts/sides + registrations — see AdminAuditionManageController
+Route::middleware(['auth:sanctum', 'permission:auditions'])->prefix('/admin/auditions/{show}')->whereNumber('show')->group(function () {
+    Route::get('/audition/files', [AdminAuditionManageController::class, 'listFiles']);
+    Route::post('/audition/files', [AdminAuditionManageController::class, 'uploadFile']);
+    Route::delete('/audition/files/{file}', [AdminAuditionManageController::class, 'deleteFile']);
+    Route::get('/registrations', [AdminAuditionManageController::class, 'registrations']);
+    Route::get('/registrations/csv', [AdminAuditionManageController::class, 'registrationsCsv']);
+    Route::post('/registrations/email', [AdminAuditionManageController::class, 'emailRegistrants']);
+    Route::delete('/registrations/{registration}', [AdminAuditionManageController::class, 'deleteRegistration']);
+});
 
 // On-site audition registration (public) — see AuditionRegistrationController
 Route::middleware('throttle:10,1')->post('/auditions/{audition}/register', [AuditionRegistrationController::class, 'register']);

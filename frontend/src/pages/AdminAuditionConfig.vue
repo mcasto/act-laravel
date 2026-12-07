@@ -101,8 +101,8 @@
               <div class="col-12 col-md-6">
                 <q-input
                   v-model="a.registration_url"
-                  label="Registration form URL"
-                  hint="Leave blank if there's no sign-up form"
+                  label="Outside registration form URL (optional)"
+                  hint="Leave blank to use the site's own registration form (recommended)"
                   outlined
                   dense
                   :disable="isReadOnly"
@@ -121,7 +121,7 @@
                 <q-input
                   v-model="a.registration_note"
                   label="Registration note"
-                  hint="Shown with the registration link"
+                  hint="Shown only with an outside registration form"
                   outlined
                   dense
                   :disable="isReadOnly"
@@ -384,6 +384,25 @@
         <q-btn type="submit" label="Save" color="positive" class="q-ml-md text-black" :disable="isReadOnly" />
       </div>
     </q-form>
+
+    <div class="row">
+      <div class="col-12 q-pa-md">
+        <AuditionFilesCard
+          :api="manageApi"
+          :readonly="isReadOnly"
+          :enabled="!!a.id"
+          disabled-message="Save the audition first, then add the scripts and sides."
+        />
+      </div>
+      <div class="col-12 q-pa-md">
+        <AuditionRegistrationsCard
+          :api="manageApi"
+          :readonly="isReadOnly"
+          :show-name="show.name"
+          reply-note="Replies go to the show's director."
+        />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -401,8 +420,11 @@ import { Dialog, Notify } from "quasar";
 import { cloneDeep } from "lodash-es";
 import callApi from "src/assets/call-api";
 import { auditionFonts, auditionToolbar, posterFor } from "src/assets/audition-editor";
+import { makeAuditionManageApi } from "src/assets/audition-manage-api";
 import { toPayload, weekday } from "src/assets/audition-form";
 import getPermissionLevel from "src/assets/get-permission-level";
+import AuditionFilesCard from "src/components/AuditionFilesCard.vue";
+import AuditionRegistrationsCard from "src/components/AuditionRegistrationsCard.vue";
 import AuditionSessionList from "src/components/AuditionSessionList.vue";
 import DateField from "src/components/DateField.vue";
 import TimeSelect from "src/components/TimeSelect.vue";
@@ -419,6 +441,14 @@ const aiAvailable = computed(() => !!store.admin.auditionAiAvailable);
 const isReadOnly = computed(() => getPermissionLevel(store.admin.user, "auditions") === "read-only");
 
 const formRef = ref(null);
+
+// Scripts/sides + registrations (same endpoints the director page uses).
+const manageApi = computed(() =>
+  makeAuditionManageApi({
+    base: `/api/admin/auditions/${show.value.id}`,
+    token: () => store.admin.user?.token,
+  }),
+);
 
 const posterUrl = computed(() => posterFor(show.value.poster).url);
 

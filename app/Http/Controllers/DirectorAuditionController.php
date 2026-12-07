@@ -110,6 +110,16 @@ class DirectorAuditionController extends Controller
     }
 
     /**
+     * @return JsonResponse {files: [{id, name, size, url}]}
+     */
+    public function listFiles(Request $request): JsonResponse
+    {
+        $audition = $this->audition($request);
+
+        return response()->json(['files' => $audition ? $this->files($audition) : []]);
+    }
+
+    /**
      * Upload a script/sides file (multipart field "file"). The audition must
      * be saved first.
      *
@@ -131,6 +141,8 @@ class DirectorAuditionController extends Controller
             'file.mimes' => 'Only PDF and Word files can be added.',
             'file.max' => 'That file is too big (20 MB at most).',
             'file.uploaded' => 'That file didn\'t upload — it may be too big (20 MB at most).',
+            // A file over PHP's post_max_size arrives as no file at all.
+            'file.required' => 'No file arrived — it may be too big (20 MB at most).',
         ]);
 
         if ($validator->fails()) {

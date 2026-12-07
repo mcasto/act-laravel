@@ -57,10 +57,15 @@ Phase 4 – Director API (all behind director-show):
   ✔ 4.7 admin-section-route-map.json: stale director/auditions entries replaced with the 9 new routes (file is in storage/, not git — doc only, nothing reads it) @done(26-12-07 01:53)
 
 Phase 5 – Admin side:
-  ☐ 5.1 Admin endpoints (permission:auditions) for files, registrations, CSV, email — same code as the director's (shared controller methods, show id from the route)
-  ☐ 5.2 AdminAuditionConfig.vue: Files card (upload/delete), Registrations card (list, email one/all, CSV, remove)
-  ☐ 5.3 notice.blade.php: blank registration URL → "Register to Audition" button links to #register on the same page; Gemini rules told the same
-  ☐ 5.4 admin-section-route-map.json: new admin routes under auditions
+  ✔ 5.1 Admin endpoints (permission:auditions) for files, registrations, CSV, email — same code as the director's (shared controller methods, show id from the route) @started(26-12-07 02:45) @done(26-12-07 02:02)
+    - AdminAuditionManageController extends DirectorAuditionController (show from route; emails reply to the show's director); same paths as the director's under /api/admin/auditions/{show}
+  ✔ 5.2 AdminAuditionConfig.vue: Files card (upload/delete), Registrations card (list, email one/all, CSV, remove) @started(26-12-07 02:45) @done(26-12-07 02:02)
+    - shared components AuditionFilesCard, AuditionRegistrationsCard (search, WhatsApp links, CSV, email one/all, remove), RegistrantEmailDialog + assets/audition-manage-api.js — the director page reuses them
+    - registration URL field relabeled "Outside registration form URL (optional)"; note shown only with an outside form
+  ✔ 5.3 notice.blade.php: blank registration URL → "Register to Audition" button links to #register on the same page; Gemini rules told the same @started(26-12-07 02:45) @done(26-12-07 02:02)
+  ✔ 5.4 admin-section-route-map.json: new admin routes under auditions @started(26-12-07 02:45) @done(26-12-07 02:02)
+  ✔ 5.5 Verified: frontend builds (act-admin needed npm install for exceljs); admin files/registrations/CSV over HTTP, read-only admin can list/CSV but not upload/remove, other show 404, no-audition upload refused, page button #register vs outside link @done(26-12-07 02:02)
+    - not clicked through in a browser (no browser tool here) — user to eyeball /admin/auditions/{id}
 
 Phase 6 – Public audition page (AuditionPage.vue):
   ☐ 6.1 Below the page HTML: "Register to audition" card (id="register") — first, last, email, WhatsApp/phone
@@ -73,7 +78,7 @@ Phase 7 – Director portal UI:
   ☐ 7.2 Extract the structured form from AdminAuditionConfig.vue into components/AuditionFields.vue (v-model, used by admin + director); admin keeps the HTML editor / build buttons
   ☐ 7.3 Audition tab: display dates + AuditionFields + Files card; "Save & build page" → progress ("Page is live (plain); restyling with AI…" → done) + preview link
   ☐ 7.4 Registrations tab: list (name, email, WhatsApp link, registered on), search, Email (one) / Email all, Download CSV, Remove; phone-friendly
-  ☐ 7.5 Shared components/RegistrantEmailDialog.vue (subject + q-editor), used by admin + director
+  ✔ 7.5 Shared components/RegistrantEmailDialog.vue (subject + q-editor), used by admin + director — built in Phase 5
 
 Phase 8 – Director email login (/director) — no typing codes, ever (user, 2026-12-07):
   Flow: enter email → this screen waits → tap the emailed link (opens in any browser/device) → "Sign in on <device>?" → Yes → the waiting screen (incl. an installed iPhone app, whose storage Safari can't reach) picks up its token by polling

@@ -222,6 +222,9 @@ class AuditionNotice
             'callbacks' => $sessions($input['callbacks'] ?? []),
             'location' => array_values(array_filter(array_map('trim', explode("\n", $location)))),
             'registration_url' => trim((string) ($input['registration_url'] ?? '')),
+            // No outside form (the normal case now): the button jumps to the
+            // on-site registration form below the page (AuditionPage.vue, id="register").
+            'registration_href' => trim((string) ($input['registration_url'] ?? '')) ?: '#register',
             'registration_note' => trim((string) ($input['registration_note'] ?? '')) ?: config('act.audition_registration_note'),
             'script_url' => trim((string) ($input['script_url'] ?? '')),
             'roles_heading' => $roles ? self::rolesHeading(count($roles)) : '',
