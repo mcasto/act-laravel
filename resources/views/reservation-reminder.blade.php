@@ -14,7 +14,7 @@
     </p>
 
     <p>
-        We are located at Antonio Vega Muñoz 14-46, Cuenca, between Coronel Talbot and Estevez Toral.
+        We are located at <a href="https://maps.app.goo.gl/GDcWXmn2CCJZFLXK8">Antonio Vega Muñoz 14-46, Cuenca</a>, between Coronel Talbot and Estevez Toral.
     </p>
 
     <p>
