@@ -113,7 +113,7 @@
               :aria-label="`Email ${row.user_name} their link`"
               :disable="isReadOnly || !row.user_email"
               :loading="row.sending"
-              @click="sendLink(row)"
+              @click="confirmSendLink(row)"
             >
               <q-tooltip>
                 Email a sign-in link<template v-if="row.link_sent_at">
@@ -289,6 +289,17 @@ const save = async (row) => {
 
 const formatSent = (iso) =>
   new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+const confirmSendLink = (row) => {
+  const lastSent = row.link_sent_at ? ` The last one was sent ${formatSent(row.link_sent_at)}.` : "";
+  Dialog.create({
+    title: "Email a sign-in link?",
+    message: `${row.user_name} will get a link to the director page at ${row.user_email}.${lastSent}`,
+    cancel: true,
+    persistent: true,
+    ok: { label: "Send", color: "primary", unelevated: true },
+  }).onOk(() => sendLink(row));
+};
 
 // Only this row's sent time is updated, so unsaved edits in the dialog survive.
 const sendLink = async (row) => {
