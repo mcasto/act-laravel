@@ -1,6 +1,6 @@
 <template>
   <section class="upcoming">
-    <div class="upcoming-header">
+    <div class="upcoming-header" :class="{ 'upcoming-header--centered': !canScroll }">
       <h2 class="upcoming-title">Upcoming Shows</h2>
       <div v-if="canScroll" class="upcoming-arrows">
         <q-btn
@@ -24,7 +24,12 @@
       </div>
     </div>
 
-    <div ref="track" class="upcoming-track" @scroll.passive="updateArrows">
+    <div
+      ref="track"
+      class="upcoming-track"
+      :style="{ '--per-view': perView }"
+      @scroll.passive="updateArrows"
+    >
       <article v-for="show of shows" :key="show.id" class="upcoming-card">
         <div
           class="upcoming-label"
@@ -80,7 +85,14 @@ import {
 import { POSTER_BASE_URL } from "src/assets/constants";
 import { format, parseISO } from "date-fns";
 import { useStore } from "src/stores/store";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import PosterWithBanner from "src/components/PosterWithBanner.vue";
 
 const store = useStore();
@@ -99,7 +111,13 @@ const performanceMonth = (show) => {
   return first ? formatMonth(first) : "";
 };
 
+// CARD_GAP also sets the track's CSS gap (v-bind below).
+const CARD_MIN_WIDTH = 260;
+const CARD_GAP = 24;
+const cardGap = `${CARD_GAP}px`;
+
 const track = ref(null);
+const perView = ref(1);
 const canScroll = ref(false);
 const atStart = ref(true);
 const atEnd = ref(true);
@@ -114,21 +132,39 @@ const updateArrows = () => {
   atEnd.value = el.scrollLeft >= max - 1;
 };
 
+// Show only as many whole cards as fit; phones always get one.
+const updateLayout = async () => {
+  const el = track.value;
+  if (!el) return;
+  const fits = window.matchMedia("(max-width: 767px)").matches
+    ? 1
+    : Math.floor((el.clientWidth + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP));
+  perView.value = Math.max(1, Math.min(fits, shows.value.length));
+  await nextTick();
+  updateArrows();
+};
+
+// One full row at a time; the browser stops at the last card.
 const scrollCards = (direction) => {
   const el = track.value;
-  el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+  el.scrollBy({
+    left: direction * (el.clientWidth + CARD_GAP),
+    behavior: "smooth",
+  });
 };
 
 let resizeObserver;
 onMounted(() => {
-  resizeObserver = new ResizeObserver(updateArrows);
+  // Browsers pause ResizeObserver in background tabs, so don't wait for it.
+  updateLayout();
+  resizeObserver = new ResizeObserver(updateLayout);
   resizeObserver.observe(track.value);
 });
 onBeforeUnmount(() => resizeObserver?.disconnect());
 
 // The background refresh in homeShows() can change the number of cards
 // without resizing the track itself.
-watch(shows, updateArrows, { flush: "post" });
+watch(shows, updateLayout, { flush: "post" });
 </script>
 
 <style scoped>
@@ -146,6 +182,10 @@ watch(shows, updateArrows, { flush: "post" });
   margin-bottom: 16px;
 }
 
+.upcoming-header--centered {
+  justify-content: center;
+}
+
 .upcoming-title {
   margin: 0;
   color: var(--q-secondary);
@@ -160,21 +200,33 @@ watch(shows, updateArrows, { flush: "post" });
   gap: 8px;
 }
 
+/* Moved only by the arrows: hidden overflow means no scrollbar or swiping,
+   but scrollBy() still works. Side space is margin, not padding, so
+   neighboring cards are clipped instead of peeking in. */
 .upcoming-track {
   display: flex;
-  gap: 24px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding: 0 max(20px, 4vw);
-  padding: 4px max(20px, 4vw) 12px;
+  gap: v-bind(cardGap);
+  margin: 0 max(20px, 4vw);
+  overflow-x: hidden;
+  scroll-snap-type: x mandatory;
 }
 
 .upcoming-card {
-  flex: 1 0 260px;
+  flex: 0 0
+    calc((100% - (var(--per-view) - 1) * v-bind(cardGap)) / var(--per-view));
   max-width: 420px;
   display: flex;
   flex-direction: column;
   scroll-snap-align: start;
+}
+
+/* Center the row when the cards don't fill it. */
+.upcoming-card:first-child {
+  margin-left: auto;
+}
+
+.upcoming-card:last-child {
+  margin-right: auto;
 }
 
 .upcoming-label {
@@ -208,24 +260,14 @@ watch(shows, updateArrows, { flush: "post" });
   padding-top: 12px;
 }
 
-/* Phones: one show at a time, changed only by the arrows (overflow hidden
-   blocks swiping and the scrollbar, but scrollBy() still works). The gap matches the track's side padding so
-   the neighboring card stays fully off screen. */
+/* Phones: one full-width show at a time (see updateLayout). */
 @media (max-width: 767px) {
   .upcoming {
     --poster-height: 60vh;
   }
 
-  .upcoming-track {
-    gap: max(20px, 4vw);
-    overflow-x: hidden;
-    scroll-snap-type: x mandatory;
-  }
-
   .upcoming-card {
-    flex: 0 0 100%;
     max-width: none;
-    scroll-snap-stop: always;
   }
 }
 </style>
