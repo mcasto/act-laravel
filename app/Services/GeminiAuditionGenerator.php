@@ -178,7 +178,8 @@ class GeminiAuditionGenerator
         7. Do not indent anything: start every line of CSS and HTML at the left margin, and never use &nbsp; for spacing.
         8. Keep strong text/background contrast everywhere so it's easy to read.
         9. Links: email addresses as mailto: links; web addresses open in a new tab (target="_blank" rel="noopener").
-        10. {$posterRule}
+        10. A link to "#register" goes to the registration form further down the same page: keep it exactly as href="#register", with no target attribute.
+        11. {$posterRule}
         TXT;
     }
 

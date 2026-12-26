@@ -4,12 +4,18 @@ namespace App\Support;
 
 use App\Mail\AngelDonationConfirmationMailer;
 use App\Mail\AngelDonationMailer;
+use App\Mail\AuditionContactDirectorMailer;
+use App\Mail\AuditionMessageMailer;
+use App\Mail\AuditionRegistrationConfirmationMailer;
+use App\Mail\AuditionRegistrationNoticeMailer;
 use App\Mail\CompTicketMailer;
 use App\Mail\ContactMailer;
 use App\Mail\CourseEnrollmentConfirmedMailer;
 use App\Mail\CourseInquiryConfirmationMailer;
 use App\Mail\CourseInquiryMailer;
 use App\Mail\CourseMessageMailer;
+use App\Mail\DirectorInviteMailer;
+use App\Mail\DirectorLoginMailer;
 use App\Mail\FlexPurchaseConfirmationMailer;
 use App\Mail\FlexPurchaseMailer;
 use App\Mail\FlexRedemptionVerifyMailer;
@@ -22,6 +28,7 @@ use App\Mail\TicketSaleMailer;
 use App\Mail\VolunteerContactMailer;
 use App\Models\Angel;
 use App\Models\AngelLevel;
+use App\Models\Audition;
 use App\Models\Contact;
 use App\Models\EmailTemplate;
 use App\Models\Patron;
@@ -30,6 +37,7 @@ use App\Models\PaymentMethod;
 use App\Models\Performance;
 use App\Models\Show;
 use App\Models\Skill;
+use App\Support\AuditionEmails;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
@@ -178,6 +186,29 @@ class EmailTemplates
                 ]),
             ],
 
+            'audition-registration-confirmation' => [
+                'name'      => 'Audition registration confirmation',
+                'audience'  => 'Patron',
+                'trigger'   => 'Automatic: someone registers (or registers again) on the audition page.',
+                'recipient' => 'The registrant' . self::ccNote(ccAdmin: false) . '. Replies go to the show\'s director.',
+                'notes'     => 'Lists the audition and callback times, the location and the scripts/sides download links.',
+                'sample'    => fn () => new AuditionRegistrationConfirmationMailer(self::sampleAuditionConfirmation()),
+            ],
+            'audition-message' => [
+                'name'      => 'Director message to audition registrants',
+                'audience'  => 'Patron',
+                'trigger'   => 'Manual: the director (director page → Registrations) or an admin (Auditions page) emails one or all registrants.',
+                'recipient' => 'Each selected registrant' . self::ccNote(ccAdmin: false) . '. Replies go to the show\'s director.',
+                'sample'    => fn () => new AuditionMessageMailer([
+                    'subject'        => 'Callbacks',
+                    'body'           => '<p>Thanks for coming out! Callbacks are Saturday at 10 AM.</p>',
+                    'name'           => 'Jane',
+                    'show_name'      => self::sampleShowName(),
+                    'director_name'  => 'Sam Director',
+                    'director_email' => 'director@example.com',
+                ]),
+            ],
+
             // ── Staff emails ─────────────────────────────────────────────
             'ticket-sale-mailer-template' => [
                 'name'      => 'New ticket sale',
@@ -264,6 +295,60 @@ class EmailTemplates
                 'trigger'   => 'Automatic: a patron sends the "Message Us" form from the Purchase Tickets page.',
                 'recipient' => 'The admin address',
                 'sample'    => fn () => new MessageUsMailer('jane@example.com', 'Is the theater wheelchair accessible?'),
+            ],
+            'audition-registration-notice' => [
+                'name'      => 'New audition registration',
+                'audience'  => 'Staff',
+                'trigger'   => 'Automatic: someone registers (or updates their registration) on the audition page.',
+                'recipient' => 'The show\'s director (the audition\'s contacts with an email; the admin address if none). Replies go to the registrant.',
+                'sample'    => fn () => new AuditionRegistrationNoticeMailer([
+                    'show_name'    => self::sampleShowName(),
+                    'name'         => 'Jane Smith',
+                    'email'        => 'jane@example.com',
+                    'phone'        => '+593 99 123 4567',
+                    'updated'      => false,
+                    'total'        => 7,
+                    'director_url' => url('/director'),
+                ]),
+            ],
+            'audition-contact-director' => [
+                'name'      => 'Audition page: contact the director',
+                'audience'  => 'Staff',
+                'trigger'   => 'Automatic: someone sends the "Contact the director" form on the audition page.',
+                'recipient' => 'The show\'s director (the audition\'s contacts with an email; the admin address if none). Replies go to the sender.',
+                'sample'    => fn () => new AuditionContactDirectorMailer([
+                    'show_name' => self::sampleShowName(),
+                    'name'      => 'Jane Smith',
+                    'email'     => 'jane@example.com',
+                    'subject'   => 'Can I audition late?',
+                    'body_text' => "Hi! I can't make Thursday — could I come Saturday instead?\n\nThanks,\nJane",
+                ]),
+            ],
+            'director-invite' => [
+                'name'      => 'Director page link',
+                'audience'  => 'Staff',
+                'trigger'   => 'Manual: an admin clicks the email icon next to a person in a show\'s Production Team Access.',
+                'recipient' => 'That person only — never CC\'d.',
+                'notes'     => 'Opening the link signs them in. It works on any of their devices for ' . \App\Models\DirectorLoginLink::LIFETIME_DAYS . ' days.',
+                'sample'    => fn () => new DirectorInviteMailer([
+                    'name'      => 'Sam Director',
+                    'show_name' => self::sampleShowName(),
+                    'link'      => url('/director/open/sample'),
+                    'days'      => \App\Models\DirectorLoginLink::LIFETIME_DAYS,
+                ]),
+            ],
+            'director-login' => [
+                'name'      => 'Director page sign-in link',
+                'audience'  => 'Staff',
+                'trigger'   => 'Automatic: someone on a show\'s production team enters their email on the director page (actseats.com/director).',
+                'recipient' => 'That person only — never CC\'d. Sent only to users whose production team access hasn\'t ended.',
+                'notes'     => 'The button approves the sign-in waiting on the device that asked; it works once, for 5 minutes. Switching this off stops people asking for their own link (links sent from Production Team Access still work).',
+                'sample'    => fn () => new DirectorLoginMailer([
+                    'name'        => 'Sam Director',
+                    'device_name' => 'Safari on iPhone',
+                    'link'        => url('/director/login/sample'),
+                    'minutes'     => \App\Models\DirectorLoginRequest::LIFETIME_MINUTES,
+                ]),
             ],
             'volunteer-contact-mailer' => [
                 'name'      => 'Volunteer inquiry',
@@ -428,6 +513,28 @@ class EmailTemplates
     }
 
     // ── Sample data ─────────────────────────────────────────────────────
+
+    /** The newest audition's confirmation, or made-up details when there's none. */
+    private static function sampleAuditionConfirmation(): array
+    {
+        $audition = Audition::whereHas('show')->latest('id')->first();
+
+        if ($audition) {
+            return AuditionEmails::confirmation($audition, 'Jane');
+        }
+
+        return [
+            'first_name'     => 'Jane',
+            'show_name'      => self::sampleShowName(),
+            'sessions'       => [['date' => 'Thursday, January 8', 'time' => '6:00–8:00 PM', 'note' => '']],
+            'callbacks'      => [],
+            'location'       => array_filter(array_map('trim', explode("\n", (string) config('act.address')))),
+            'files'          => [['name' => 'Sides.pdf', 'url' => url('/api/audition-files/sample')]],
+            'page_url'       => AuditionEmails::pageUrl(),
+            'director_name'  => 'Sam Director',
+            'director_email' => 'director@example.com',
+        ];
+    }
 
     private static function sampleShowName(): string
     {

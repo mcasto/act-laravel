@@ -10,7 +10,10 @@
         (scheduled to show {{ audition.display_date }} to {{ audition.end_display_date }}).
       </template>
     </q-banner>
-    <div v-html="audition.html"></div>
+    <!-- Links to "#register" etc. in the page's HTML scroll within the page
+         (the router would otherwise treat them as a navigation and jump to the top). -->
+    <div v-html="audition.html" @click="onPageClick"></div>
+    <AuditionSignup :audition="audition" />
   </div>
 
   <div v-else-if="preview" class="q-pa-xl">
@@ -75,6 +78,7 @@
 
 <script setup>
 import callApi from "src/assets/call-api";
+import AuditionSignup from "src/components/AuditionSignup.vue";
 import { useStore } from "src/stores/store";
 import { computed, onBeforeMount, ref } from "vue";
 
@@ -108,4 +112,13 @@ onBeforeMount(async () => {
 const audition = computed(() => {
   return props.preview ? previewAudition.value : store.audition;
 });
+
+const onPageClick = (event) => {
+  const link = event.target.closest?.('a[href^="#"]');
+  if (!link) return;
+  const target = document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 </script>

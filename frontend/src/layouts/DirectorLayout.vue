@@ -183,7 +183,7 @@ const confirmSignOut = () => {
   Dialog.create({
     title: "Disconnect this device?",
     message:
-      "You'll need a new setup code from the theater to see your show here again.",
+      "To see your show here again, sign in with your email.",
     cancel: true,
     persistent: true,
   }).onOk(async () => {

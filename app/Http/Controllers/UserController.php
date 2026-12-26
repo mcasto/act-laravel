@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AppPairingCode;
+use App\Models\DirectorLoginLink;
 use App\Models\User;
 use App\Models\UserPermission;
 use Illuminate\Http\JsonResponse;
@@ -277,8 +277,8 @@ class UserController extends Controller
     }
 
     /**
-     * Whether the acting user may issue setup codes for / revoke app devices
-     * of the given target: requires hasFullUsersAccess(), and never the
+     * Whether the acting user may list / revoke the director-page
+     * devices of the given target: requires hasFullUsersAccess(), and never the
      * owner's record unless the actor is the owner.
      */
     private function canManageAppAccess(Request $request, User $target): bool
@@ -288,40 +288,6 @@ class UserController extends Controller
         }
 
         return $this->hasFullUsersAccess($request);
-    }
-
-    /**
-     * Issue a one-time director-page setup code for a user
-     *
-     * The plain code is returned only here; only its hash is stored. Valid
-     * for AppPairingCode::LIFETIME_MINUTES, single use; issuing a new code
-     * expires the person's previous unused one.
-     *
-     * @return JsonResponse {code, expires_at}
-     *
-     * @source Database Model: AppPairingCode (creates, expires previous)
-     */
-    public function createAppPairingCode(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'user_id' => ['required', 'integer'],
-        ]);
-
-        $target = User::find($validated['user_id']);
-        if (! $target) {
-            return response()->json(['status' => 'error', 'message' => 'User not found'], 404);
-        }
-
-        if (! $this->canManageAppAccess($request, $target)) {
-            return response()->json(['status' => 'error', 'message' => 'You do not have permission to set up the app for this user'], 403);
-        }
-
-        $issued = AppPairingCode::issueFor($target, $request->user());
-
-        return response()->json([
-            'code'       => $issued['code'],
-            'expires_at' => $issued['expires_at']->toIso8601String(),
-        ]);
     }
 
     /**
@@ -359,7 +325,8 @@ class UserController extends Controller
      * Revoke one paired director-page device
      *
      * Deletes only that computer's app token — never the user's web-login
-     * tokens or other devices.
+     * tokens or other devices. Links already emailed to them stop working
+     * too, so whoever has the device can't just open one again.
      *
      * @source Database: personal_access_tokens (deletes one 'director' token)
      */
@@ -378,6 +345,8 @@ class UserController extends Controller
         if ($deleted === 0) {
             return response()->json(['status' => 'error', 'message' => 'Device not found'], 404);
         }
+
+        DirectorLoginLink::expireAllFor($target);
 
         return response()->json(['revoked' => $tokenId]);
     }

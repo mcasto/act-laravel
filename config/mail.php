@@ -122,6 +122,14 @@ return [
         'name' => env('CONTACT_FROM_NAME', 'Example'),
     ],
 
+    // Audition emails: registration confirmations/notices, the Contact the
+    // director form, and directors' messages to registrants. Same sending
+    // address as contact_from unless AUDITION_FROM_ADDRESS is set.
+    'audition_from' => [
+        'address' => env('AUDITION_FROM_ADDRESS', env('CONTACT_FROM_ADDRESS', 'hello@example.com')),
+        'name' => env('AUDITION_FROM_NAME', 'ACT Auditions'),
+    ],
+
     'class_from' => [
         'address' => env('CLASS_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('CLASS_FROM_NAME', 'Example'),

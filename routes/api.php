@@ -3,9 +3,9 @@
 use App\Http\Controllers\AngelController;
 use App\Http\Controllers\AngelLevelController;
 use App\Http\Controllers\AnnouncementBannerController;
-use App\Http\Controllers\AppPairingController;
-use App\Http\Controllers\AuditionContactController;
+use App\Http\Controllers\AdminAuditionManageController;
 use App\Http\Controllers\AuditionController;
+use App\Http\Controllers\AuditionRegistrationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChangeLogController;
 use App\Http\Controllers\MailLogController;
@@ -13,7 +13,10 @@ use App\Http\Controllers\CompTixController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSessionController;
+use App\Http\Controllers\DirectorAuditionController;
 use App\Http\Controllers\DirectorController;
+use App\Http\Controllers\DirectorEmailLoginController;
+use App\Http\Controllers\DirectorLinkLoginController;
 use App\Http\Controllers\FixrWebhooksController;
 use App\Http\Controllers\FlexLinkController;
 use App\Http\Controllers\FlexPurchaseController;
@@ -105,6 +108,7 @@ Route::middleware(['auth:sanctum', 'permission:shows'])->prefix('shows/{showId}/
     Route::post('/', [ShowAccessGrantController::class, 'store']);
     Route::put('/{grantId}', [ShowAccessGrantController::class, 'update']);
     Route::delete('/{grantId}', [ShowAccessGrantController::class, 'destroy']);
+    Route::post('/{grantId}/send-link', [ShowAccessGrantController::class, 'sendLink']);
 });
 
 /**
@@ -205,23 +209,44 @@ Route::middleware(['auth:sanctum', 'admin-token'])->delete('/users/{id}', [UserC
 Route::middleware(['auth:sanctum', 'admin-token'])->put('/users/{id}/permissions', [UserController::class, 'updatePermissions']);
 
 /**
- * Director page (/director): setup codes + paired devices (admin side, gated in
- * UserController by hasFullUsersAccess()), and the app's own pair/unpair.
+ * Director page (/director): signed-in devices (admin side, gated in
+ * UserController by hasFullUsersAccess()), and signing in with the link an
+ * admin emails from Production Team Access / signing out.
  */
-Route::middleware(['auth:sanctum', 'admin-token'])->post('/admin/app-pairing-codes', [UserController::class, 'createAppPairingCode']);
 Route::middleware(['auth:sanctum', 'admin-token'])->get('/users/{id}/app-devices', [UserController::class, 'appDevices']);
 Route::middleware(['auth:sanctum', 'admin-token'])->delete('/users/{id}/app-devices/{tokenId}', [UserController::class, 'revokeAppDevice']);
-Route::middleware('throttle:10,1')->post('/app/pair', [AppPairingController::class, 'pair']);
-Route::middleware('auth:sanctum')->post('/app/unpair', [AppPairingController::class, 'unpair']);
+Route::middleware('throttle:20,1,link-login')->post('/app/link-login', [DirectorLinkLoginController::class, 'signIn']);
+Route::middleware('auth:sanctum')->post('/app/unpair', [DirectorLinkLoginController::class, 'signOut']);
+
+// Director page email sign-in (no codes to type) — see DirectorEmailLoginController
+// Each throttle has its own prefix: without one, every plain throttle:N
+// shares a single per-IP counter, so the waiting screen's claim polling
+// would use up the request limit.
+Route::middleware('throttle:5,1,email-login-start')->post('/app/email-login', [DirectorEmailLoginController::class, 'start']);
+Route::middleware('throttle:30,1,email-login-link')->get('/app/email-login/link/{token}', [DirectorEmailLoginController::class, 'linkInfo']);
+Route::middleware('throttle:10,1,email-login-approve')->post('/app/email-login/link/{token}/approve', [DirectorEmailLoginController::class, 'approve']);
+Route::middleware('throttle:60,1,email-login-claim')->post('/app/email-login/claim', [DirectorEmailLoginController::class, 'claim']);
 
 /**
- * Director API — director-page tokens only, read-only. /director/shows lists
+ * Director API — director-page tokens only. /director/shows lists
  * the caller's active grants; per-show routes need an active grant for
  * {show} (EnsureDirectorShowAccess).
  */
 Route::middleware('auth:sanctum')->get('/director/shows', [DirectorController::class, 'shows']);
 Route::middleware(['auth:sanctum', 'director-show'])->prefix('/director/shows/{show}')->group(function () {
     Route::get('/sales', [DirectorController::class, 'sales']);
+
+    // Audition + registrations tabs — see DirectorAuditionController
+    Route::get('/audition', [DirectorAuditionController::class, 'auditionForm']);
+    Route::put('/audition', [DirectorAuditionController::class, 'saveAudition']);
+    Route::get('/audition/build-status', [DirectorAuditionController::class, 'buildStatus']);
+    Route::get('/audition/files', [DirectorAuditionController::class, 'listFiles']);
+    Route::post('/audition/files', [DirectorAuditionController::class, 'uploadFile']);
+    Route::delete('/audition/files/{file}', [DirectorAuditionController::class, 'deleteFile']);
+    Route::get('/registrations', [DirectorAuditionController::class, 'registrations']);
+    Route::get('/registrations/csv', [DirectorAuditionController::class, 'registrationsCsv']);
+    Route::post('/registrations/email', [DirectorAuditionController::class, 'emailRegistrants']);
+    Route::delete('/registrations/{registration}', [DirectorAuditionController::class, 'deleteRegistration']);
 });
 
 /**
@@ -306,7 +331,22 @@ Route::post('/audition/generate-html', [AuditionController::class, 'generateHtml
     ->middleware(['auth:sanctum', 'permission:auditions']);
 Route::get('/audition/generate-html/{token}', [AuditionController::class, 'generationStatus'])
     ->middleware(['auth:sanctum', 'permission:auditions']);
-Route::post('/audition-contact', [AuditionContactController::class, 'create']);
+
+// Admin Auditions page: scripts/sides + registrations — see AdminAuditionManageController
+Route::middleware(['auth:sanctum', 'permission:auditions'])->prefix('/admin/auditions/{show}')->whereNumber('show')->group(function () {
+    Route::get('/audition/files', [AdminAuditionManageController::class, 'listFiles']);
+    Route::post('/audition/files', [AdminAuditionManageController::class, 'uploadFile']);
+    Route::delete('/audition/files/{file}', [AdminAuditionManageController::class, 'deleteFile']);
+    Route::get('/registrations', [AdminAuditionManageController::class, 'registrations']);
+    Route::get('/registrations/csv', [AdminAuditionManageController::class, 'registrationsCsv']);
+    Route::post('/registrations/email', [AdminAuditionManageController::class, 'emailRegistrants']);
+    Route::delete('/registrations/{registration}', [AdminAuditionManageController::class, 'deleteRegistration']);
+});
+
+// On-site audition registration (public) — see AuditionRegistrationController
+Route::middleware('throttle:10,1,audition-register')->post('/auditions/{audition}/register', [AuditionRegistrationController::class, 'register']);
+Route::middleware('throttle:5,1,audition-contact')->post('/auditions/{audition}/contact-director', [AuditionRegistrationController::class, 'contactDirector']);
+Route::get('/audition-files/{token}', [AuditionRegistrationController::class, 'downloadFile']);
 
 /**
  * Volunteer Routes

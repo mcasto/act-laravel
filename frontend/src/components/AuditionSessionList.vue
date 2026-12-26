@@ -19,7 +19,9 @@
       <div class="col-auto">
         <TimeSelect v-model="row.end_time" label="End" :disable="disable" />
       </div>
-      <div class="col">
+      <!-- min-width: on a phone the note wraps to its own line instead of
+           being squeezed beside the two time pickers. -->
+      <div class="col" style="min-width: 180px">
         <q-input
           v-model="row.note"
           label="Note (optional)"
