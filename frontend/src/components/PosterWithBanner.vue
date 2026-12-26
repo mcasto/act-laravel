@@ -4,6 +4,7 @@
       ref="imgEl"
       :src="src"
       :srcset="srcset"
+      :alt="alt"
       sizes="600px"
       :width="width"
       :height="height"
@@ -25,6 +26,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 const props = defineProps({
   src: { type: String, required: true },
+  alt: { type: String, default: undefined },
   maxHeight: { type: String, default: "40vh" },
   maxWidth: { type: String, default: null },
   soldOut: { type: Boolean, default: false },
@@ -110,6 +112,9 @@ const srcset = computed(() => {
 .poster-img {
   display: block;
   width: auto;
+  /* Without this the height attribute wins and stretches the poster
+     whenever max-width, not max-height, is the limit. */
+  height: auto;
   opacity: 1;
   transition: opacity 0.2s ease;
 }

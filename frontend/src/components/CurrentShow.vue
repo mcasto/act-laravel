@@ -1,116 +1,79 @@
 <template>
-  <div v-if="!show">
-    <q-img
-      src="/images/saving-your-seat.jpeg"
-      fit="cover"
-      class="full-height"
-      :ratio="1508 / 944"
-    />
-  </div>
-
-  <div v-else>
-    <div class="hero-band text-white text-center q-py-md q-px-md">
-      <div class="text-h4 text-weight-bold">
+  <section v-if="show" class="current-show hero-band text-white">
+    <div class="show-heading">
+      <div class="show-status">
         {{ show.active ? "Currently Playing!" : "Up Next" }}
       </div>
+      <h1 class="show-title">{{ show.name }}</h1>
+      <div v-if="show.tagline" class="show-tagline">{{ show.tagline }}</div>
     </div>
 
-    <div id="show-details" class="row q-gutter-x-sm q-pa-md">
-      <div class="col-12 text-h6 text-center">
-        {{ show?.name }}
-      </div>
-      <div class="col-12 text-caption q-mb-sm text-center">
+    <div v-if="show.poster" class="show-poster">
+      <poster-with-banner
+        :src="POSTER_BASE_URL + show.poster"
+        :alt="`${show.name} poster`"
+        max-height="60vh"
+        :sold-out="allSoldOut"
+        class="shadow-10"
+      />
+    </div>
+
+    <div class="show-body">
+      <div v-if="performanceDates" class="show-dates">
         {{ performanceDates }}
       </div>
 
-      <div class="col-12 text-center">
-        <poster-with-banner
-          v-if="show?.poster"
-          :src="POSTER_BASE_URL + show.poster"
-          max-height="50vh"
-          :sold-out="allSoldOut"
+      <div class="show-credits">
+        <div v-if="show.writer">
+          <span class="text-bold">Written By:</span> {{ show.writer }}
+        </div>
+        <div>
+          <span class="text-bold">Directed By:</span>
+          {{ show.director || "TBA" }}
+        </div>
+      </div>
+
+      <div v-if="show.info" class="show-info" v-html="show.info"></div>
+
+      <div v-if="ticketsStart && !show.tentative" class="show-on-sale">
+        <span class="text-bold">Tickets On Sale:</span> {{ ticketsStart }}
+      </div>
+
+      <div class="show-actions">
+        <q-btn
+          v-if="!ticketsStart && !show.tentative && !allSoldOut"
+          label="Purchase Tickets"
+          color="accent"
+          text-color="dark"
+          size="lg"
+          unelevated
+          :icon="fasTicket"
+          to="/purchase-tickets"
         />
-        <div class="q-mt-sm">
-          <q-btn
-            label="Details"
-            :icon="matInfo"
-            outline
-            color="primary"
-            @click="store.openShowDetails(show.slug)"
-          />
-        </div>
+        <q-btn
+          v-if="show.audition"
+          label="Audition For This Show"
+          color="white"
+          outline
+          size="lg"
+          to="/audition"
+        />
+        <q-btn
+          label="Details"
+          color="white"
+          outline
+          size="lg"
+          :icon="matInfo"
+          @click="store.openShowDetails(show.slug)"
+        />
       </div>
-      <div
-        class="col-12 q-px-xl"
-        :class="Screen.gt.md ? 'q-mx-lg' : ''"
-        id="show-overview"
-      >
-        <div class="text-subtitle1 text-center text-bold q-mb-sm">
-          {{ show?.tagline }}
-        </div>
-
-        <div v-if="show?.writer" class="text-center">
-          <span class="text-bold">
-            Written By:
-          </span>
-          {{ show?.writer }}
-        </div>
-
-        <div class="text-center">
-          <span class="text-bold">
-            Directed By:
-          </span>
-          {{ show?.director || "TBA" }}
-        </div>
-
-        <div class="text-center q-mt-md">
-          <div v-if="ticketsStart && !show?.tentative">
-            <span class="text-bold">
-              Tickets On Sale:
-            </span>
-            {{ ticketsStart }}
-          </div>
-
-          <div v-else-if="!show?.tentative && !allSoldOut">
-            <q-btn
-              label="Reserve Tickets"
-              color="primary"
-              :icon="fasTicket"
-              to="/purchase-tickets"
-            ></q-btn>
-          </div>
-
-          <div v-if="show?.audition">
-            <q-separator spaced></q-separator>
-            <div class="bg-grey-3 q-pa-md">
-              <div>
-                Have you ever thought about acting?
-              </div>
-              <div>
-                <q-btn
-                  label="Audition For This Show"
-                  to="/audition"
-                  color="primary"
-                ></q-btn>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        class="col-10 offset-1 q-pt-md"
-        :class="Screen.lt.md ? 'q-mt-md q-mb-md' : ''"
-        v-html="show?.info"
-      ></div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
 import { fasTicket } from "@quasar/extras/fontawesome-v6";
 import { matInfo } from "@quasar/extras/material-icons";
-import { Screen } from "quasar";
 import { POSTER_BASE_URL } from "src/assets/constants";
 import { format, formatISO, isFuture, parseISO } from "date-fns";
 import formatPerformanceDateRange from "src/assets/format-performance-date-range";
@@ -165,3 +128,99 @@ const ticketsStart = computed(() => {
   return format(parseISO(show.value.ticket_sales_start), "PP");
 });
 </script>
+
+<style scoped>
+/* Phones: title, poster, then the text and buttons, in one column. */
+.current-show {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 28px 20px 36px;
+}
+
+.show-poster {
+  text-align: center;
+}
+
+.show-status {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+/* Overrides the global h1 rule in app.scss (centered, dark indigo). */
+.show-title {
+  margin: 0;
+  color: inherit;
+  text-align: left;
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(2.25rem, 4.5vw, 5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.show-tagline {
+  margin-top: 12px;
+  font-size: 1.35rem;
+  font-style: italic;
+}
+
+.show-dates {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.show-credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 4px;
+}
+
+.show-info {
+  max-width: 85ch;
+  margin-top: 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.show-on-sale {
+  margin-top: 20px;
+  font-size: 1.1rem;
+}
+
+.show-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Wider screens: title and text on the left, poster on the right at 40% of
+   the page width (PosterWithBanner's max-height caps it at 60vh). */
+@media (min-width: 768px) {
+  .current-show {
+    grid-template-columns: minmax(0, 1fr) 40vw;
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+    row-gap: 14px;
+    padding: 20px 4vw 40px;
+  }
+
+  .show-heading {
+    grid-area: 1 / 1;
+  }
+
+  .show-body {
+    grid-area: 2 / 1;
+  }
+
+  .show-poster {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+</style>
