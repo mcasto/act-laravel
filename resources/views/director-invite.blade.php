@@ -4,7 +4,7 @@
     <p>Here's your link to the ACT director page for <strong>{{ $show_name }}</strong>, where you can see ticket sales, auditions and registrations.</p>
 
     <p style="margin: 28px 0;">
-        <a href="{{ $link }}" style="background: #26215c; color: #fff; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: bold; display: inline-block;">
+        <a href="{{ $link }}" style="color: #0000ee; font-weight: bold; text-decoration: underline;">
             Open the director page
         </a>
     </p>
