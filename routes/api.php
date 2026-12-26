@@ -3,7 +3,6 @@
 use App\Http\Controllers\AngelController;
 use App\Http\Controllers\AngelLevelController;
 use App\Http\Controllers\AnnouncementBannerController;
-use App\Http\Controllers\AppPairingController;
 use App\Http\Controllers\AdminAuditionManageController;
 use App\Http\Controllers\AuditionController;
 use App\Http\Controllers\AuditionRegistrationController;
@@ -17,6 +16,7 @@ use App\Http\Controllers\CourseSessionController;
 use App\Http\Controllers\DirectorAuditionController;
 use App\Http\Controllers\DirectorController;
 use App\Http\Controllers\DirectorEmailLoginController;
+use App\Http\Controllers\DirectorLinkLoginController;
 use App\Http\Controllers\FixrWebhooksController;
 use App\Http\Controllers\FlexLinkController;
 use App\Http\Controllers\FlexPurchaseController;
@@ -108,6 +108,7 @@ Route::middleware(['auth:sanctum', 'permission:shows'])->prefix('shows/{showId}/
     Route::post('/', [ShowAccessGrantController::class, 'store']);
     Route::put('/{grantId}', [ShowAccessGrantController::class, 'update']);
     Route::delete('/{grantId}', [ShowAccessGrantController::class, 'destroy']);
+    Route::post('/{grantId}/send-link', [ShowAccessGrantController::class, 'sendLink']);
 });
 
 /**
@@ -208,14 +209,14 @@ Route::middleware(['auth:sanctum', 'admin-token'])->delete('/users/{id}', [UserC
 Route::middleware(['auth:sanctum', 'admin-token'])->put('/users/{id}/permissions', [UserController::class, 'updatePermissions']);
 
 /**
- * Director page (/director): setup codes + paired devices (admin side, gated in
- * UserController by hasFullUsersAccess()), and the app's own pair/unpair.
+ * Director page (/director): signed-in devices (admin side, gated in
+ * UserController by hasFullUsersAccess()), and signing in with the link an
+ * admin emails from Production Team Access / signing out.
  */
-Route::middleware(['auth:sanctum', 'admin-token'])->post('/admin/app-pairing-codes', [UserController::class, 'createAppPairingCode']);
 Route::middleware(['auth:sanctum', 'admin-token'])->get('/users/{id}/app-devices', [UserController::class, 'appDevices']);
 Route::middleware(['auth:sanctum', 'admin-token'])->delete('/users/{id}/app-devices/{tokenId}', [UserController::class, 'revokeAppDevice']);
-Route::middleware('throttle:10,1')->post('/app/pair', [AppPairingController::class, 'pair']);
-Route::middleware('auth:sanctum')->post('/app/unpair', [AppPairingController::class, 'unpair']);
+Route::middleware('throttle:20,1,link-login')->post('/app/link-login', [DirectorLinkLoginController::class, 'signIn']);
+Route::middleware('auth:sanctum')->post('/app/unpair', [DirectorLinkLoginController::class, 'signOut']);
 
 // Director page email sign-in (no codes to type) — see DirectorEmailLoginController
 // Each throttle has its own prefix: without one, every plain throttle:N

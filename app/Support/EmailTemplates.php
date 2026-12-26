@@ -14,6 +14,7 @@ use App\Mail\CourseEnrollmentConfirmedMailer;
 use App\Mail\CourseInquiryConfirmationMailer;
 use App\Mail\CourseInquiryMailer;
 use App\Mail\CourseMessageMailer;
+use App\Mail\DirectorInviteMailer;
 use App\Mail\DirectorLoginMailer;
 use App\Mail\FlexPurchaseConfirmationMailer;
 use App\Mail\FlexPurchaseMailer;
@@ -323,12 +324,25 @@ class EmailTemplates
                     'body_text' => "Hi! I can't make Thursday — could I come Saturday instead?\n\nThanks,\nJane",
                 ]),
             ],
+            'director-invite' => [
+                'name'      => 'Director page link',
+                'audience'  => 'Staff',
+                'trigger'   => 'Manual: an admin clicks the email icon next to a person in a show\'s Production Team Access.',
+                'recipient' => 'That person only — never CC\'d.',
+                'notes'     => 'Opening the link signs them in. It works on any of their devices for ' . \App\Models\DirectorLoginLink::LIFETIME_DAYS . ' days.',
+                'sample'    => fn () => new DirectorInviteMailer([
+                    'name'      => 'Sam Director',
+                    'show_name' => self::sampleShowName(),
+                    'link'      => url('/director/open/sample'),
+                    'days'      => \App\Models\DirectorLoginLink::LIFETIME_DAYS,
+                ]),
+            ],
             'director-login' => [
                 'name'      => 'Director page sign-in link',
                 'audience'  => 'Staff',
                 'trigger'   => 'Automatic: someone on a show\'s production team enters their email on the director page (actseats.com/director).',
                 'recipient' => 'That person only — never CC\'d. Sent only to users whose production team access hasn\'t ended.',
-                'notes'     => 'The button approves the sign-in waiting on the device that asked; it works once, for 5 minutes. Switching this off stops email sign-in (setup codes from Users still work).',
+                'notes'     => 'The button approves the sign-in waiting on the device that asked; it works once, for 5 minutes. Switching this off stops people asking for their own link (links sent from Production Team Access still work).',
                 'sample'    => fn () => new DirectorLoginMailer([
                     'name'        => 'Sam Director',
                     'device_name' => 'Safari on iPhone',

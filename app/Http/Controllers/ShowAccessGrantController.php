@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\DirectorInviteMailer;
+use App\Models\DirectorLoginLink;
 use App\Models\Show;
 use App\Models\ShowAccessGrant;
 use App\Models\User;
+use App\Support\EmailTemplates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 /**
@@ -99,6 +104,59 @@ class ShowAccessGrantController extends Controller
         return response()->json(['status' => 'success', 'grants' => $this->grantsFor($show)]);
     }
 
+    /**
+     * Email a person their sign-in link for the director page. The link is
+     * only ever in the email, never in this response.
+     *
+     * @return JsonResponse {status, message, link_sent_at}
+     *
+     * @source Database Model: DirectorLoginLink (creates)
+     */
+    public function sendLink(Request $request, int $showId, int $grantId): JsonResponse
+    {
+        $show = Show::findOrFail($showId);
+        $grant = ShowAccessGrant::where('show_id', $show->id)->with('user')->findOrFail($grantId);
+        $user = $grant->user;
+
+        if (! $user?->email) {
+            return $this->linkError('This person has no email address on their user account.');
+        }
+        if ($grant->hasEnded()) {
+            return $this->linkError("{$user->name}'s access has ended. Change the end date and save first.");
+        }
+        // A switched-off template is skipped silently, which would look like success.
+        if (! EmailTemplates::isEnabled('director-invite')) {
+            return $this->linkError('The "Director page link" email is switched off on the Email Templates page.');
+        }
+
+        [$link, $token] = DirectorLoginLink::issueFor($grant, $request->user());
+
+        try {
+            Mail::to($user->email, $user->name)->send(new DirectorInviteMailer([
+                'name'      => $user->name,
+                'show_name' => $show->name,
+                'link'      => rtrim(config('app.frontend_url'), '/') . '/director/open/' . $token,
+                'days'      => DirectorLoginLink::LIFETIME_DAYS,
+            ]));
+        } catch (\Throwable $e) {
+            $link->delete();
+            report($e);
+
+            return $this->linkError("The email to {$user->email} couldn't be sent. Please try again.");
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => "Link sent to {$user->email}",
+            'link_sent_at' => $link->created_at->toIso8601String(),
+        ]);
+    }
+
+    private function linkError(string $message): JsonResponse
+    {
+        return response()->json(['status' => 'error', 'message' => $message], 422);
+    }
+
     private function rules(): array
     {
         return [
@@ -112,6 +170,7 @@ class ShowAccessGrantController extends Controller
     {
         return ShowAccessGrant::where('show_id', $show->id)
             ->with('user:id,name,email')
+            ->withMax('loginLinks as link_sent_at', 'created_at')
             ->get()
             ->map(fn (ShowAccessGrant $g) => [
                 'id'         => $g->id,
@@ -121,6 +180,7 @@ class ShowAccessGrantController extends Controller
                 'role'       => $g->role,
                 'starts_at'  => $g->starts_at?->toDateString(),
                 'ends_at'    => $g->ends_at?->toDateString(),
+                'link_sent_at' => $g->link_sent_at ? Carbon::parse($g->link_sent_at)->toIso8601String() : null,
                 'status'     => $g->isActive() ? 'active' : ($g->isUpcoming() ? 'upcoming' : 'ended'),
             ])
             ->sortBy(fn ($g) => [['active' => 0, 'upcoming' => 1, 'ended' => 2][$g['status']], $g['user_name']])

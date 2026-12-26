@@ -12,8 +12,8 @@
         ({{ directorUrl }}) — seats
         reserved, sold-out status, the audition page and its registrations — between their start
         and end dates. Leave a date blank for no limit. Every role gets the same
-        access; the role is just a label. They sign in there with the email
-        address on their user account — no setup code needed.
+        access; the role is just a label. After saving someone, click the email icon to
+        send them a link that signs them in.
       </q-card-section>
 
       <q-card-section v-if="loading" class="text-center q-py-xl">
@@ -104,6 +104,23 @@
               <q-tooltip>Save</q-tooltip>
             </q-btn>
             <q-btn
+              v-if="row.id !== null && row.status !== 'ended'"
+              :icon="matEmail"
+              flat
+              round
+              dense
+              color="primary"
+              :aria-label="`Email ${row.user_name} their link`"
+              :disable="isReadOnly || !row.user_email"
+              :loading="row.sending"
+              @click="sendLink(row)"
+            >
+              <q-tooltip>
+                Email a sign-in link<template v-if="row.link_sent_at">
+                  (last sent {{ formatSent(row.link_sent_at) }})</template>
+              </q-tooltip>
+            </q-btn>
+            <q-btn
               v-if="row.id === null"
               :icon="matClose"
               flat
@@ -145,7 +162,7 @@
 </template>
 
 <script setup>
-import { matClose, matPersonAdd, matPersonRemove } from "@quasar/extras/material-icons";
+import { matClose, matEmail, matPersonAdd, matPersonRemove } from "@quasar/extras/material-icons";
 import { mdiContentSave } from "@quasar/extras/mdi-v7";
 import { Dialog, Notify } from "quasar";
 import { computed, ref } from "vue";
@@ -181,6 +198,7 @@ const toRow = (grant) => ({
   ...grant,
   key: `g${grant.id}`,
   saving: false,
+  sending: false,
   original: { role: grant.role, starts_at: grant.starts_at, ends_at: grant.ends_at },
 });
 
@@ -266,6 +284,28 @@ const save = async (row) => {
     Notify.create({ type: "negative", message: errorMessage(error) });
   } finally {
     row.saving = false;
+  }
+};
+
+const formatSent = (iso) =>
+  new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// Only this row's sent time is updated, so unsaved edits in the dialog survive.
+const sendLink = async (row) => {
+  row.sending = true;
+  try {
+    const response = await callApi({
+      path: `/shows/${props.show.id}/access-grants/${row.id}/send-link`,
+      method: "post",
+      useAuth: true,
+    });
+    if (!response) return;
+    row.link_sent_at = response.link_sent_at;
+    Notify.create({ type: "positive", message: response.message });
+  } catch (error) {
+    Notify.create({ type: "negative", message: errorMessage(error) });
+  } finally {
+    row.sending = false;
   }
 };
 

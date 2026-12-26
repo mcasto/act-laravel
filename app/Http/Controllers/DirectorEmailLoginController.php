@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * 2. The email's button opens /director/login/{token} in any browser;
  *    linkInfo() shows which device asked, approve() approves it.
  * 3. claim(): the screen that asked has been polling with its secret; once
- *    approved it receives a 'director' token, exactly like pairing with an
- *    admin's setup code (AppPairingController::pair()).
+ *    approved it receives a 'director' token, like the one from an admin's
+ *    emailed link (DirectorLinkLoginController::signIn()).
  */
 class DirectorEmailLoginController extends Controller
 {

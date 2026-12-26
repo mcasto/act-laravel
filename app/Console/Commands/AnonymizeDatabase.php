@@ -76,7 +76,7 @@ class AnonymizeDatabase extends Command
     /** change_logs models whose text isn't about people — only emails, phones and known names are replaced. */
     private const NON_PERSON_MODELS = [
         'Show', 'Course', 'CourseSession', 'Audition', 'Performance', 'GalleryImage', 'EmailTemplate',
-        'PaymentMethod', 'StandardButton', 'SiteConfig', 'UserPermission', 'ShowAccessGrant', 'AppPairingCode',
+        'PaymentMethod', 'StandardButton', 'SiteConfig', 'UserPermission', 'ShowAccessGrant', 'AppPairingCode', 'DirectorLoginLink',
     ];
 
     /** Common first names, so names that appear only in free text are still found. */

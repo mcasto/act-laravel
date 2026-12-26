@@ -96,6 +96,11 @@ class ShowAccessGrant extends Model
         return $this->belongsTo(Show::class);
     }
 
+    public function loginLinks()
+    {
+        return $this->hasMany(DirectorLoginLink::class);
+    }
+
     /**
      * Grants in effect today: starts_at <= today <= ends_at, nulls open-ended.
      */
@@ -114,6 +119,12 @@ class ShowAccessGrant extends Model
 
         return ($this->starts_at === null || $this->starts_at->toDateString() <= $today)
             && ($this->ends_at === null || $this->ends_at->toDateString() >= $today);
+    }
+
+    /** Its last day has passed. */
+    public function hasEnded(): bool
+    {
+        return $this->ends_at !== null && $this->ends_at->toDateString() < LocalTime::todayString();
     }
 
     /** Starts on a future local date (has never been in effect). */

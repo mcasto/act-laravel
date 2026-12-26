@@ -1038,6 +1038,13 @@ const routes = [
         meta: { nav: false },
       },
       {
+        // The link an admin emails from Production Team Access.
+        name: "director-open",
+        path: "open/:token",
+        component: () => import("pages/director/DirectorOpen.vue"),
+        meta: { nav: false },
+      },
+      {
         // The sign-in email's "Sign me in" button (DirectorLogin.vue).
         name: "director-login",
         path: "login/:token",

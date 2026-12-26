@@ -1,6 +1,6 @@
 // API client for the /director pages. Deliberately separate from
 // src/assets/call-api.js and the admin store: the director token is a
-// 'director'-ability Sanctum token (POST /api/app/pair) that the server
+// 'director'-ability Sanctum token (POST /api/app/link-login) that the server
 // refuses on every regular admin route, and it lives under its own
 // localStorage key so it never mixes with an admin login on the same browser.
 
@@ -105,16 +105,22 @@ const request = async (method, path, payload, { auth = true } = {}) => {
   return body;
 };
 
-export const pair = async (code, deviceName) => {
+/**
+ * Sign this browser in with the link an admin emailed. If it was already
+ * signed in, the old session is dropped (here and on the server) so opening
+ * the link again doesn't pile up devices.
+ */
+export const signInWithLink = async (linkToken) => {
   const body = await request(
     "POST",
-    "/app/pair",
-    { code: code.trim(), device_name: deviceName.trim() },
+    "/app/link-login",
+    { token: linkToken, device_name: deviceName() },
     { auth: false },
   );
+  if (getToken()) await unpair().catch(() => {});
+  clearPendingLogin();
   write(TOKEN_KEY, body.token);
   write(USER_KEY, JSON.stringify(body.user));
-  return body.user;
 };
 
 // ---- Email sign-in (no codes to type) ----
@@ -134,11 +140,11 @@ export const getPendingLogin = () => {
 
 export const clearPendingLogin = () => write(PENDING_KEY, null);
 
-export const requestEmailLogin = async (email, deviceName) => {
+export const requestEmailLogin = async (email) => {
   const body = await request(
     "POST",
     "/app/email-login",
-    { email: email.trim(), device_name: deviceName.trim() },
+    { email: email.trim(), device_name: deviceName() },
     { auth: false },
   );
   const pending = { ...body, email: email.trim() };
@@ -224,8 +230,8 @@ export const auditionManageApi = (showId) =>
     },
   });
 
-/** A readable default device name, e.g. "Safari on iPhone". */
-export const guessDeviceName = () => {
+/** A readable device name, e.g. "Safari on iPhone". */
+const guessDeviceName = () => {
   const ua = navigator.userAgent;
   const device = /iPhone/.test(ua)
     ? "iPhone"
@@ -254,11 +260,8 @@ export const guessDeviceName = () => {
   return `${browser} on ${device}`;
 };
 
-/** iPhone/iPad Safari (where Add to Home Screen gets separate storage). */
-export const isIos = () =>
-  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-
 /** Running as an installed app (home screen / desktop install). */
 export const isStandalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+const deviceName = () => guessDeviceName() + (isStandalone() ? " (app)" : "");
