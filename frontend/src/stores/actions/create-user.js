@@ -9,7 +9,11 @@ export default (model) => {
     method: "post",
     payload: model.user,
     useAuth: true,
-  }).then(() => {
+  }).then((response) => {
+    // Rejected (callApi already showed why): keep the dialog open so the
+    // entries can be corrected.
+    if (!response) return;
+
     store.getUsers();
     model.visible = false;
   });

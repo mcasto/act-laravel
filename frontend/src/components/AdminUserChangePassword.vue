@@ -33,6 +33,17 @@
             class="q-mt-sm"
             :rules="[(v) => v == password || 'Must match password']"
           ></q-input>
+
+          <q-btn
+            label="Generate Password"
+            :icon="matAutorenew"
+            type="button"
+            flat
+            dense
+            no-caps
+            color="primary"
+            @click="onGenerate"
+          ></q-btn>
         </q-card-section>
 
         <q-card-actions class="justify-end">
@@ -45,10 +56,15 @@
 </template>
 
 <script setup>
-import { matVisibility, matVisibilityOff } from "@quasar/extras/material-icons";
+import {
+  matAutorenew,
+  matVisibility,
+  matVisibilityOff,
+} from "@quasar/extras/material-icons";
 import { Notify } from "quasar";
 import callApi from "src/assets/call-api";
-import { ref } from "vue";
+import generatePassword from "src/assets/generate-password";
+import { ref, watch } from "vue";
 
 const model = defineModel();
 const props = defineProps(["row"]);
@@ -57,10 +73,23 @@ const showPass = ref(false);
 const password = ref(null);
 const confirmPassword = ref(null);
 
-const onCancel = () => {
+// Reset however the dialog was closed (Cancel, Escape, clicking outside), so
+// one user's password is never left filled in for the next.
+watch(model, () => {
   password.value = null;
   confirmPassword.value = null;
+  showPass.value = false;
+});
+
+const onCancel = () => {
   model.value = false;
+};
+
+const onGenerate = () => {
+  const generated = generatePassword();
+  password.value = generated;
+  confirmPassword.value = generated;
+  showPass.value = true;
 };
 
 const onSubmit = async () => {

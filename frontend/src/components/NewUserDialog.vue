@@ -56,6 +56,17 @@
               :rules="[rules.confirmPassword]"
             >
             </q-input>
+            <q-btn
+              label="Generate Password"
+              :icon="matAutorenew"
+              type="button"
+              flat
+              dense
+              no-caps
+              color="primary"
+              class="self-start"
+              @click="onGenerate"
+            ></q-btn>
           </div>
           <div class="flex justify-between">
             <q-btn
@@ -73,14 +84,36 @@
 </template>
 
 <script setup>
-import { matVisibility, matVisibilityOff } from "@quasar/extras/material-icons";
-import { ref } from "vue";
+import {
+  matAutorenew,
+  matVisibility,
+  matVisibilityOff,
+} from "@quasar/extras/material-icons";
+import generatePassword from "src/assets/generate-password";
+import { ref, watch } from "vue";
 
 const model = defineModel();
 const emits = defineEmits(["create"]);
 
 const confirmPassword = ref(null);
 const showPass = ref(false);
+
+// This component outlives each opening of the dialog, so start every new user
+// with a clean confirmation.
+watch(
+  () => model.value.visible,
+  () => {
+    confirmPassword.value = null;
+    showPass.value = false;
+  },
+);
+
+const onGenerate = () => {
+  const generated = generatePassword();
+  model.value.user.password = generated;
+  confirmPassword.value = generated;
+  showPass.value = true;
+};
 
 const rules = {
   confirmPassword: (v) =>
