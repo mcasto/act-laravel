@@ -109,7 +109,7 @@ import { fasTicket } from "@quasar/extras/fontawesome-v6";
 import { POSTER_BASE_URL } from "src/assets/constants";
 import PosterWithBanner from "src/components/PosterWithBanner.vue";
 import { format, isFuture, parseISO } from "date-fns";
-import formatPerformanceDateRange from "src/assets/format-performance-date-range";
+import formatPerformanceDates from "src/assets/format-performance-dates";
 import { useStore } from "src/stores/store";
 import { Screen } from "quasar";
 import { computed } from "vue";
@@ -155,7 +155,7 @@ const displayDate = computed(() => {
 
   return {
     label: "Performance Dates",
-    date: formatPerformanceDateRange(dates),
+    date: formatPerformanceDates(dates),
   };
 });
 </script>

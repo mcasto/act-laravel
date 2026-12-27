@@ -58,14 +58,6 @@
           size="lg"
           to="/audition"
         />
-        <q-btn
-          label="Details"
-          color="white"
-          outline
-          size="lg"
-          :icon="matInfo"
-          @click="store.openShowDetails(show.slug)"
-        />
       </div>
     </div>
   </section>
@@ -73,10 +65,9 @@
 
 <script setup>
 import { fasTicket } from "@quasar/extras/fontawesome-v6";
-import { matInfo } from "@quasar/extras/material-icons";
 import { POSTER_BASE_URL } from "src/assets/constants";
 import { format, formatISO, isFuture, parseISO } from "date-fns";
-import formatPerformanceDateRange from "src/assets/format-performance-date-range";
+import formatPerformanceDates from "src/assets/format-performance-dates";
 import { useStore } from "src/stores/store";
 import { computed } from "vue";
 import PosterWithBanner from "src/components/PosterWithBanner.vue";
@@ -107,7 +98,7 @@ const performanceDates = computed(() => {
     return format(dates[0], "MMM y");
   }
 
-  return formatPerformanceDateRange(dates);
+  return formatPerformanceDates(dates);
 });
 
 const allSoldOut = computed(() => {

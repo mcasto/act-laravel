@@ -35,9 +35,9 @@
 
 <script setup>
 import { POSTER_BASE_URL } from "src/assets/constants";
-import { format, parseISO } from "date-fns";
-import { cloneDeep } from "lodash-es";
+import { parseISO } from "date-fns";
 import { computed } from "vue";
+import formatPerformanceMonths from "src/assets/format-performance-months";
 import PosterWithBanner from "src/components/PosterWithBanner.vue";
 import { useStore } from "src/stores/store";
 
@@ -55,13 +55,10 @@ const hasGallery = computed(() => {
 });
 
 const displayDate = computed(() => {
-  const performances = cloneDeep(props.show.performances);
-  const first = performances.shift();
-  const last = performances.pop();
+  const dates = (props.show.performances ?? []).map(({ date }) =>
+    parseISO(date),
+  );
 
-  return `${format(parseISO(first.date), "MMM d y")} - ${format(
-    parseISO(last.date),
-    "MMM d y",
-  )}`;
+  return formatPerformanceMonths(dates);
 });
 </script>

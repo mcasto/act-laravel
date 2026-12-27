@@ -99,6 +99,7 @@ import { matAdd, matDelete } from "@quasar/extras/material-icons";
 import { add, format, formatISO9075, parseISO } from "date-fns";
 import { computed } from "vue";
 import ShowPoster from "src/components/ShowPoster.vue";
+import formatPerformanceDates from "src/assets/format-performance-dates";
 import getPermissionLevel from "src/assets/get-permission-level";
 import { useStore } from "src/stores/store";
 
@@ -118,34 +119,7 @@ const displayDate = (show) => {
       return `Performances: <div>${format(dates[0], "MMM y")}</div>`;
     }
 
-    const runs = [];
-    let run = [dates[0]];
-
-    for (let i = 1; i < dates.length; i++) {
-      const diffDays = Math.round((dates[i] - dates[i - 1]) / 86400000);
-      if (diffDays === 1) {
-        run.push(dates[i]);
-      } else {
-        runs.push(run);
-        run = [dates[i]];
-      }
-    }
-    runs.push(run);
-
-    const formatted = runs.map((run) => {
-      const first = run[0];
-      const last = run[run.length - 1];
-
-      if (run.length === 1) return format(first, "MMM d");
-
-      if (format(first, "MMM") === format(last, "MMM")) {
-        return `${format(first, "MMM d")} - ${format(last, "d")}`;
-      }
-
-      return `${format(first, "MMM d")} - ${format(last, "MMM d")}`;
-    });
-
-    return `Performances: <div>${formatted.join(" & ")}</div>`;
+    return `Performances: <div>${formatPerformanceDates(dates)}</div>`;
   }
 
   return `Tickets On Sale: <div>${format(
